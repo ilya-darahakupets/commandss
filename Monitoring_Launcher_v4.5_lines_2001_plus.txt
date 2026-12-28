@@ -1,0 +1,101 @@
+            dialog.destroy()
+
+        self._make_button(footer, "Отмена", dialog.destroy, secondary=True, compact=True).pack(side=RIGHT, padx=(8, 0))
+        self._make_button(footer, "Сохранить настройки", save, compact=True).pack(side=RIGHT)
+        self._make_button(
+            footer,
+            "Как работает KeePass Auto-Type",
+            lambda: messagebox.showinfo(
+                APP_NAME,
+                "Калибровка координат не нужна.\n\n"
+                "Перед запуском последовательности убедитесь, что поле логина открываемой страницы "
+                "получает фокус автоматически. После открытия каждой страницы лаунчер ждёт 5 секунд, "
+                "активирует KeePass и отправляет Ctrl+V. Для второй и последующих страниц перед этим "
+                "нажимается стрелка вниз один раз, чтобы выбрать следующую запись.\n\n"
+                "Если KeePass ещё не запущен, лаунчер откроет его. Разблокируйте базу и нажмите "
+                "«KeePass разблокирован — продолжить». Не запускайте последовательность, если "
+                "порядок записей в KeePass не совпадает с порядком ссылок."
+            ),
+            secondary=True,
+            compact=True,
+        ).pack(side=LEFT)
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+
+    # ------------------------------ journal/export ----------------------
+
+    def refresh_journal(self) -> None:
+        if not hasattr(self, "journal_tree"):
+            return
+        self.journal_tree.delete(*self.journal_tree.get_children())
+        for event in self.store.read_events(MAX_JOURNAL_ROWS):
+            tag = "ok" if event["result"] in ("TCP_OK", "OPEN_REQUESTED", "REPORT_EXPORTED", "LINKS_SAVED") else ("bad" if "ERROR" in event["result"] or "FAILED" in event["result"] else "")
+            self.journal_tree.insert("", END, values=(event["time"], event["category"], event["host"], event["port"], event["result"], event["details"]), tags=(tag,) if tag else ())
+        self.refresh_overview()
+
+    def export_journal_csv(self) -> None:
+        filename = f"Monitoring_Journal_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+        target = filedialog.asksaveasfilename(title="Экспорт журнала", defaultextension=".csv", initialfile=filename,
+                                              filetypes=(("CSV", "*.csv"),))
+        if not target:
+            return
+        events = self.store.read_events(limit=5000)
+        try:
+            with Path(target).open("w", encoding="utf-8-sig", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=("time", "category", "host", "port", "result", "details"), delimiter=";")
+                writer.writeheader()
+                writer.writerows(events)
+            self.set_status(f"Экспортировано событий: {len(events)}.", "green")
+            messagebox.showinfo(APP_NAME, f"Журнал сохранён:\n{target}")
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"Не удалось экспортировать журнал:\n{exc}")
+
+    # ------------------------------ refresh/close -----------------------
+
+    def refresh_overview(self) -> None:
+        if hasattr(self, "metric_vars"):
+            self.metric_vars["links"].set(str(sum(len(self.links.get(key, [])) for key in CATEGORY_ORDER)))
+            self.metric_vars["checks"].set(str(sum(int(value.get("ok", 0)) + int(value.get("fail", 0)) for value in self.last_checks.values())))
+            self.metric_vars["events"].set(str(len(self.store.read_events(limit=5000))))
+        for key in CATEGORY_ORDER:
+            count = len(self.links.get(key, []))
+            if key in self.count_vars:
+                self.count_vars[key].set(f"{count} ссылок" if count != 1 else "1 ссылка")
+            if key in self.system_cards:
+                self.system_cards[key]["count"].set(f"Сохранено адресов: {count}")
+        if hasattr(self, "overview_tree"):
+            self.overview_tree.delete(*self.overview_tree.get_children())
+            for event in self.store.read_events(limit=5):
+                self.overview_tree.insert("", END, values=(event["time"], event["category"], event["host"], event["result"], event["details"]))
+
+    def refresh_everything(self) -> None:
+        self.refresh_overview()
+        self.refresh_journal()
+        self._update_checklist_progress()
+
+    def _on_close(self) -> None:
+        self.check_cancel.set()
+        try:
+            self.save_notes()
+        except Exception:
+            pass
+        self.destroy()
+
+
+def run() -> int:
+    if sys.version_info < (3, 10):
+        print("Для Monitoring Launcher требуется Python 3.10 или новее.", file=sys.stderr)
+        return 2
+    try:
+        app = MonitoringLauncher()
+        app.mainloop()
+        return 0
+    except Exception as exc:
+        try:
+            messagebox.showerror(APP_NAME, f"Не удалось запустить приложение:\n{exc}")
+        except Exception:
+            print(f"Не удалось запустить приложение: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(run())

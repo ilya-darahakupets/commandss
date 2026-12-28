@@ -1,0 +1,1101 @@
+            messagebox.showwarning(APP_NAME, str(exc))
+        self.checklist_state = self.store.load_checklist()
+        self.saved_notes = self.store.load_notes()
+
+    def _build_shell(self) -> None:
+        shell = Frame(self, bg=COLORS["background"])
+        shell.pack(fill=BOTH, expand=True)
+        shell.grid_rowconfigure(0, weight=1)
+        shell.grid_columnconfigure(1, weight=1)
+
+        self.sidebar = Frame(shell, bg=COLORS["sidebar"], width=228)
+        self.sidebar.grid(row=0, column=0, sticky="nsw")
+        self.sidebar.grid_propagate(False)
+
+        content = Frame(shell, bg=COLORS["background"])
+        content.grid(row=0, column=1, sticky="nsew")
+        content.grid_rowconfigure(1, weight=1)
+        content.grid_columnconfigure(0, weight=1)
+        self.content = content
+
+        self._build_sidebar()
+        self._build_header()
+
+        self.page_host = Frame(content, bg=COLORS["background"])
+        self.page_host.grid(row=1, column=0, sticky="nsew", padx=26, pady=(6, 14))
+        self.page_host.grid_rowconfigure(0, weight=1)
+        self.page_host.grid_columnconfigure(0, weight=1)
+
+        footer = Frame(content, bg=COLORS["sidebar"], height=34)
+        footer.grid(row=2, column=0, sticky="ew")
+        footer.grid_propagate(False)
+        self.footer_status = Label(footer, text="Готово", bg=COLORS["sidebar"], fg=COLORS["muted"], font=("Segoe UI", 8), anchor="w")
+        self.footer_status.pack(side=LEFT, fill=X, expand=True, padx=18)
+        Label(footer, text=f"PYTHON {sys.version_info.major}.{sys.version_info.minor}  ·  v{APP_VERSION}", bg=COLORS["sidebar"], fg=COLORS["subtle"], font=("Segoe UI", 8)).pack(side=RIGHT, padx=18)
+
+    def _build_sidebar(self) -> None:
+        brand = Frame(self.sidebar, bg=COLORS["sidebar"])
+        brand.pack(fill=X, padx=18, pady=(24, 28))
+        logo = Label(brand, text="ML", bg=COLORS["accent"], fg="white", font=("Segoe UI Semibold", 17), width=3, height=1, pady=8)
+        logo.pack(side=LEFT, padx=(0, 11))
+        brand_text = Frame(brand, bg=COLORS["sidebar"])
+        brand_text.pack(side=LEFT, fill=X, expand=True)
+        Label(brand_text, text="MONITORING", bg=COLORS["sidebar"], fg=COLORS["text"], font=("Segoe UI Semibold", 12)).pack(anchor="w")
+        Label(brand_text, text="DUTY DASHBOARD", bg=COLORS["sidebar"], fg=COLORS["subtle"], font=("Segoe UI", 8)).pack(anchor="w", pady=(2, 0))
+
+        Label(self.sidebar, text="РАБОЧЕЕ ПРОСТРАНСТВО", bg=COLORS["sidebar"], fg=COLORS["subtle"], font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=22, pady=(0, 9))
+        nav_items = [
+            ("Обзор", "◈"),
+            ("Системы", "▣"),
+            ("Чек-лист", "✓"),
+            ("Передача смены", "⇢"),
+            ("Журнал", "≡"),
+            ("Диагностика Firefox", "⌕"),
+        ]
+        for name, symbol in nav_items:
+            button = self._make_nav_button(name, symbol)
+            button.pack(fill=X, padx=12, pady=3)
+            self.nav_buttons[name] = button
+
+        spacer = Frame(self.sidebar, bg=COLORS["sidebar"])
+        spacer.pack(fill=BOTH, expand=True)
+        info = Frame(self.sidebar, bg=COLORS["panel"], padx=13, pady=12)
+        info.pack(fill=X, padx=13, pady=(0, 14))
+        Label(info, text="ЛОКАЛЬНЫЙ РЕЖИМ", bg=COLORS["panel"], fg=COLORS["green"], font=("Segoe UI Semibold", 8)).pack(anchor="w")
+        Label(info, text="Без фоновых запросов\nи изменения настроек ПК.", bg=COLORS["panel"], fg=COLORS["muted"], justify="left", font=("Segoe UI", 8)).pack(anchor="w", pady=(5, 0))
+
+        settings = self._make_button(self.sidebar, "⚙  Настроить ссылки", self.open_settings, secondary=True)
+        settings.pack(fill=X, padx=13, pady=(0, 8), ipady=7)
+
+    def _make_nav_button(self, name: str, symbol: str):
+        button = __import__("tkinter").Button(
+            self.sidebar,
+            text=f"  {symbol}     {name}",
+            command=lambda selected=name: self._show_page(selected),
+            anchor="w",
+            bg=COLORS["sidebar"],
+            fg=COLORS["muted"],
+            activebackground=COLORS["card_alt"],
+            activeforeground=COLORS["text"],
+            relief="flat",
+            bd=0,
+            padx=12,
+            pady=11,
+            cursor="hand2",
+            font=("Segoe UI Semibold", 10),
+            highlightthickness=0,
+        )
+        return button
+
+    def _build_header(self) -> None:
+        header = Frame(self.content, bg=COLORS["background"], height=104)
+        header.grid(row=0, column=0, sticky="ew", padx=28, pady=(20, 0))
+        header.grid_columnconfigure(0, weight=1)
+        self.header_eyebrow = Label(header, text="OPERATIONS / OVERVIEW", bg=COLORS["background"], fg=COLORS["accent"], font=("Segoe UI Semibold", 8))
+        self.header_eyebrow.grid(row=0, column=0, sticky="w")
+        self.header_title = Label(header, text="Панель дежурного", bg=COLORS["background"], fg=COLORS["text"], font=("Segoe UI Semibold", 23))
+        self.header_title.grid(row=1, column=0, sticky="w", pady=(3, 1))
+        self.header_subtitle = Label(header, text="Основные системы и инструменты смены в одном окне.", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 9))
+        self.header_subtitle.grid(row=2, column=0, sticky="w")
+        self.header_clock = Label(header, text="", bg=COLORS["card"], fg=COLORS["muted"], padx=12, pady=8, font=("Segoe UI Semibold", 9))
+        self.header_clock.grid(row=1, column=1, rowspan=2, sticky="e")
+        self._update_clock()
+
+    def _update_clock(self) -> None:
+        if not self.winfo_exists():
+            return
+        self.header_clock.configure(text=datetime.now().astimezone().strftime("%d.%m.%Y   %H:%M:%S"))
+        self.after(1000, self._update_clock)
+
+    def _make_button(self, parent, text: str, command, *, secondary: bool = False, danger: bool = False, compact: bool = False):
+        bg = COLORS["red"] if danger else (COLORS["card_alt"] if secondary else COLORS["accent"])
+        active = COLORS["border"] if secondary else ("#e45b73" if danger else COLORS["accent_hover"])
+        fg = COLORS["text"]
+        button = __import__("tkinter").Button(
+            parent,
+            text=text,
+            command=command,
+            bg=bg,
+            fg=fg,
+            activebackground=active,
+            activeforeground=COLORS["white"],
+            relief="flat",
+            bd=0,
+            padx=13 if not compact else 9,
+            pady=9 if not compact else 6,
+            cursor="hand2",
+            font=("Segoe UI Semibold", 9 if not compact else 8),
+            highlightthickness=0,
+        )
+        button.bind("<Enter>", lambda _event, w=button, c=active: w.configure(bg=c))
+        button.bind("<Leave>", lambda _event, w=button, c=bg: w.configure(bg=c))
+        return button
+
+    def _make_card(self, parent, title: str, subtitle: str = "", accent: str | None = None) -> Frame:
+        outer = Frame(parent, bg=COLORS["card"], highlightbackground=COLORS["border"], highlightthickness=1)
+        if accent:
+            strip = Frame(outer, bg=accent, height=3)
+            strip.pack(fill=X)
+        body = Frame(outer, bg=COLORS["card"], padx=16, pady=13)
+        body.pack(fill=BOTH, expand=True)
+        Label(body, text=title, bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 10)).pack(anchor="w")
+        if subtitle:
+            Label(body, text=subtitle, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8), wraplength=500, justify="left").pack(anchor="w", pady=(4, 0))
+        return outer
+
+    def _make_tree(self, parent, columns: tuple[tuple[str, str, int], ...], height: int = 7):
+        wrapper = Frame(parent, bg=COLORS["card"])
+        names = [item[0] for item in columns]
+        tree = ttk.Treeview(wrapper, columns=names, show="headings", height=height)
+        for name, heading, width in columns:
+            tree.heading(name, text=heading)
+            tree.column(name, width=width, minwidth=70, stretch=True, anchor="w")
+        scrollbar = ttk.Scrollbar(wrapper, orient=VERTICAL, command=tree.yview)
+        tree.configure(yscrollcommand=scrollbar.set)
+        tree.pack(side=LEFT, fill=BOTH, expand=True)
+        scrollbar.pack(side=RIGHT, fill=Y)
+        tree.tag_configure("ok", foreground=COLORS["green"])
+        tree.tag_configure("bad", foreground=COLORS["red"])
+        tree.tag_configure("warn", foreground=COLORS["amber"])
+        return wrapper, tree
+
+    # ------------------------------ pages ------------------------------
+
+    def _build_pages(self) -> None:
+        for name in ("Обзор", "Системы", "Чек-лист", "Передача смены", "Журнал", "Диагностика Firefox"):
+            page = Frame(self.page_host, bg=COLORS["background"])
+            page.grid(row=0, column=0, sticky="nsew")
+            self.pages[name] = page
+        self._build_overview_page()
+        self._build_systems_page()
+        self._build_checklist_page()
+        self._build_handover_page()
+        self._build_journal_page()
+        self._build_accessibility_page()
+
+    def _build_accessibility_page(self) -> None:
+        """Build a read-only Firefox MSAA inspector page."""
+        page = self.pages["Диагностика Firefox"]
+        intro = Frame(page, bg=COLORS["card"], padx=17, pady=14,
+                      highlightbackground=COLORS["border"], highlightthickness=1)
+        intro.pack(fill=X, pady=(0, 12))
+        Label(intro, text="FIREFOX ACCESSIBILITY INSPECTOR", bg=COLORS["card"],
+              fg=COLORS["accent"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
+        Label(intro, text="Проверяем, какие элементы Firefox видны Windows через MSAA / IAccessible.",
+              bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", pady=(5, 3))
+        Label(intro,
+              text="Диагностика только читает роли, доступные подписи и состояния элементов. Значения полей, пароли, содержимое форм и cookies не читаются. Никакие клики, фокусировка или KeePass Auto-Type не выполняются.",
+              bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8),
+              justify="left", wraplength=850).pack(anchor="w")
+
+        toolbar = Frame(page, bg=COLORS["background"])
+        toolbar.pack(fill=X, pady=(0, 10))
+        self.accessibility_scan_button = self._make_button(
+            toolbar, "Сканировать Firefox", self.start_accessibility_scan, compact=True
+        )
+        self.accessibility_scan_button.pack(side=LEFT)
+        self._make_button(
+            toolbar, "Очистить результат",
+            lambda: self.accessibility_tree.delete(*self.accessibility_tree.get_children()) if self.accessibility_tree else None,
+            secondary=True, compact=True,
+        ).pack(side=LEFT, padx=(8, 0))
+        self.accessibility_status = StringVar(value="Ожидание проверки. Откройте в Firefox тестовую страницу входа, если хотите проверить форму.")
+        Label(page, textvariable=self.accessibility_status, bg=COLORS["background"],
+              fg=COLORS["muted"], font=("Segoe UI", 8), wraplength=900,
+              justify="left").pack(anchor="w", pady=(0, 8))
+
+        wrapper, tree = self._make_tree(
+            page,
+            (("window", "Окно Firefox", 210), ("role", "Роль элемента", 170),
+             ("name", "Доступная подпись", 300), ("state", "Состояние", 210),
+             ("candidate", "Оценка", 150)),
+            height=16,
+        )
+        wrapper.pack(fill=BOTH, expand=True)
+        self.accessibility_tree = tree
+        tree.tag_configure("candidate", foreground=COLORS["green"])
+
+        foot = Label(page,
+                     text="Подсказка: откройте разрешённую тестовую форму входа в Firefox и оставьте её активной. Результат покажет только доступные метаданные, а не гарантирует, что элемент является именно полем логина.",
+                     bg=COLORS["background"], fg=COLORS["subtle"], font=("Segoe UI", 8),
+                     justify="left", wraplength=900)
+        foot.pack(anchor="w", pady=(8, 0))
+
+    def start_accessibility_scan(self) -> None:
+        if os.name != "nt":
+            messagebox.showwarning(APP_NAME, "Диагностика Firefox MSAA доступна только в Windows.")
+            return
+        if self.accessibility_scan_active:
+            self.set_status("Диагностика Firefox уже выполняется.", "amber")
+            return
+        if self.accessibility_tree is not None:
+            self.accessibility_tree.delete(*self.accessibility_tree.get_children())
+        self.accessibility_scan_active = True
+        if self.accessibility_scan_button is not None:
+            self.accessibility_scan_button.configure(state="disabled")
+        self.accessibility_status.set("Сканирование MSAA/IAccessible… Значения полей не запрашиваются.")
+        self.set_status("Выполняется read-only диагностика Firefox.", "amber")
+
+        def worker() -> None:
+            try:
+                result = scan_firefox_accessibility()
+                self.accessibility_queue.put({"ok": True, "result": result})
+            except Exception as exc:
+                self.accessibility_queue.put({"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:220]}"})
+
+        threading.Thread(target=worker, name="firefox-msaa-diagnostic", daemon=True).start()
+
+    def _poll_accessibility_queue(self) -> None:
+        try:
+            while True:
+                item = self.accessibility_queue.get_nowait()
+                self.accessibility_scan_active = False
+                if self.accessibility_scan_button is not None:
+                    self.accessibility_scan_button.configure(state="normal")
+                if not item.get("ok"):
+                    message = str(item.get("error", "Неизвестная ошибка"))
+                    self.accessibility_status.set("Ошибка диагностики: " + message)
+                    self.set_status("Диагностика Firefox завершилась ошибкой.", "red")
+                    continue
+
+                result = item["result"]
+                rows = result.get("rows", [])
+                errors = result.get("errors", [])
+                windows = result.get("windows", [])
+                input_count = sum(1 for row in rows if row.get("possible_input"))
+                if self.accessibility_tree is not None:
+                    for row in rows:
+                        candidate = bool(row.get("possible_input"))
+                        self.accessibility_tree.insert(
+                            "", END,
+                            values=(row.get("window", ""), row.get("role", ""),
+                                    row.get("name", ""), row.get("state", ""),
+                                    "Возможное поле" if candidate else "—"),
+                            tags=("candidate",) if candidate else (),
+                        )
+                window_text = ", ".join(
+                    f"{w['title'][:55]}: элементов {w['elements']}, возможных полей {w['possible_inputs']}"
+                    for w in windows
+                ) or "Окна Firefox не найдены"
+                tail = (" Ошибки: " + " | ".join(errors[:3])) if errors else ""
+                self.accessibility_status.set(
+                    f"Готово. Окон: {len(windows)} · элементов: {len(rows)} · возможных полей: {input_count}. {window_text}.{tail}"
+                )
+                if input_count:
+                    self.set_status(f"Найдены элементы-кандидаты: {input_count}. Это не подтверждение поля логина.", "green")
+                elif rows:
+                    self.set_status("Дерево MSAA доступно, но очевидные поля ввода не обнаружены.", "amber")
+                else:
+                    self.set_status("Firefox не предоставил элементы через MSAA или окно недоступно.", "amber")
+        except queue.Empty:
+            pass
+        if self.winfo_exists():
+            self.after(180, self._poll_accessibility_queue)
+
+    def _show_page(self, name: str) -> None:
+        self.current_page = name
+        titles = {
+            "Обзор": ("OPERATIONS / OVERVIEW", "Панель дежурного", "Основные системы и инструменты смены в одном окне."),
+            "Системы": ("OPERATIONS / SYSTEMS", "Рабочие системы", "Открытие сохранённых адресов и ручные TCP-проверки."),
+            "Чек-лист": ("SHIFT / CHECKLIST", "Чек-лист смены", "Контроль основных действий при приёме и ведении смены."),
+            "Передача смены": ("SHIFT / HANDOVER", "Передача смены", "Сохраните замечания и сформируйте локальный отчёт."),
+            "Журнал": ("OPERATIONS / EVENT LOG", "Журнал событий", "Локальная история открытий, проверок и отчётов."),
+            "Диагностика Firefox": ("DIAGNOSTICS / ACCESSIBILITY", "Диагностика Firefox", "Проверка доступности элементов формы через встроенный Windows MSAA / IAccessible."),
+        }
+        eyebrow, title, subtitle = titles[name]
+        self.header_eyebrow.configure(text=eyebrow)
+        self.header_title.configure(text=title)
+        self.header_subtitle.configure(text=subtitle)
+        self.pages[name].tkraise()
+        for key, button in self.nav_buttons.items():
+            selected = key == name
+            button.configure(bg=COLORS["card_alt"] if selected else COLORS["sidebar"],
+                             fg=COLORS["text"] if selected else COLORS["muted"])
+        if name == "Журнал":
+            self.refresh_journal()
+        if name == "Обзор":
+            self.refresh_overview()
+
+    def _build_overview_page(self) -> None:
+        page = self.pages["Обзор"]
+        metrics = Frame(page, bg=COLORS["background"])
+        metrics.pack(fill=X, pady=(0, 16))
+        for column in range(4):
+            metrics.grid_columnconfigure(column, weight=1, uniform="metrics")
+        metric_specs = [
+            ("systems", "РАЗДЕЛЫ", "3", COLORS["accent"]),
+            ("links", "СОХРАНЕНО АДРЕСОВ", "0", COLORS["green"]),
+            ("checks", "ПРОВЕРОК В СЕССИИ", "0", COLORS["amber"]),
+            ("events", "СОБЫТИЙ В ЖУРНАЛЕ", "0", COLORS["red"]),
+        ]
+        for index, (key, label, value, accent) in enumerate(metric_specs):
+            card = Frame(metrics, bg=COLORS["card"], highlightbackground=COLORS["border"], highlightthickness=1, padx=15, pady=13)
+            card.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 7, 0 if index == 3 else 7))
+            Label(card, text=label, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w")
+            variable = StringVar(value=value)
+            self.metric_vars[key] = variable
+            Label(card, textvariable=variable, bg=COLORS["card"], fg=accent, font=("Segoe UI Semibold", 24)).pack(anchor="w", pady=(4, 0))
+
+        Label(page, text="БЫСТРЫЙ ДОСТУП", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w", pady=(0, 8))
+        cards = Frame(page, bg=COLORS["background"])
+        cards.pack(fill=X, pady=(0, 16))
+        for index, key in enumerate(CATEGORY_ORDER):
+            cards.grid_columnconfigure(index, weight=1, uniform="systems")
+            card = Frame(cards, bg=COLORS["card"], highlightbackground=COLORS["border"], highlightthickness=1, padx=14, pady=13)
+            card.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 7, 0 if index == 2 else 7))
+            accent = CATEGORY_INFO[key]["accent"]
+            Label(card, text=CATEGORY_INFO[key]["short"], bg=COLORS["card"], fg=accent, font=("Segoe UI Semibold", 8)).pack(anchor="w")
+            Label(card, text=CATEGORY_INFO[key]["title"], bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w", pady=(7, 2))
+            count_var = StringVar(value="0 ссылок")
+            self.count_vars[key] = count_var
+            Label(card, textvariable=count_var, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w")
+            state_var = StringVar(value="Проверка не выполнялась")
+            self.status_vars[key] = state_var
+            Label(card, textvariable=state_var, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8), wraplength=220, justify="left").pack(anchor="w", pady=(10, 6))
+            self._make_button(card, "Открыть по очереди", lambda selected=key: self.open_category(selected), compact=True).pack(fill=X, pady=(2, 0))
+
+        recent_header = Frame(page, bg=COLORS["background"])
+        recent_header.pack(fill=X, pady=(0, 8))
+        Label(recent_header, text="ПОСЛЕДНИЕ СОБЫТИЯ", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI Semibold", 8)).pack(side=LEFT)
+        self._make_button(recent_header, "Открыть журнал", lambda: self._show_page("Журнал"), secondary=True, compact=True).pack(side=RIGHT)
+        recent_wrap, self.overview_tree = self._make_tree(page, (("time", "Время", 145), ("category", "Раздел", 120), ("host", "Сервер", 190), ("result", "Событие", 150), ("details", "Описание", 300)), height=5)
+        recent_wrap.pack(fill=BOTH, expand=True)
+
+    def _build_systems_page(self) -> None:
+        page = self.pages["Системы"]
+        toolbar = Frame(page, bg=COLORS["background"])
+        toolbar.pack(fill=X, pady=(0, 12))
+        Label(toolbar, text="Проверяются только адреса, которые вы сами сохранили. Каждая проверка — одна TCP-попытка.", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side=LEFT, fill=X, expand=True)
+        self._make_button(toolbar, "Проверить все", self.check_all_categories, secondary=True, compact=True).pack(side=RIGHT, padx=(8, 0))
+        self._make_button(toolbar, "Настройки", self.open_settings, compact=True).pack(side=RIGHT)
+
+        self.system_cards: dict[str, dict[str, object]] = {}
+        for key in CATEGORY_ORDER:
+            card = Frame(page, bg=COLORS["card"], highlightbackground=COLORS["border"], highlightthickness=1, padx=14, pady=10)
+            card.pack(fill=X, pady=5)
+            left = Frame(card, bg=COLORS["card"])
+            left.pack(side=LEFT, fill=X, expand=True)
+            Label(left, text=CATEGORY_INFO[key]["title"], bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 10)).pack(anchor="w")
+            count = StringVar(value="Ссылок: 0")
+            Label(left, textvariable=count, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
+            state = StringVar(value="Не проверялось")
+            Label(left, textvariable=state, bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(3, 0))
+            actions = Frame(card, bg=COLORS["card"])
+            actions.pack(side=RIGHT, padx=(12, 0))
+            self._make_button(actions, "Открыть по очереди", lambda selected=key: self.open_category(selected), compact=True).pack(side=LEFT, padx=4)
+            self._make_button(actions, "Проверить TCP", lambda selected=key: self.start_checks([selected]), secondary=True, compact=True).pack(side=LEFT, padx=4)
+            self.system_cards[key] = {"count": count, "state": state}
+
+        Label(page, text="РЕЗУЛЬТАТЫ ПРОВЕРКИ", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w", pady=(12, 7))
+        wrapper, self.results_tree = self._make_tree(page, (("category", "Раздел", 110), ("host", "Сервер", 180), ("port", "Порт", 75), ("state", "Результат", 130), ("time", "Время", 75), ("details", "Примечание", 300)), height=8)
+        wrapper.pack(fill=BOTH, expand=True)
+        self.results_tree.tag_configure("ok", foreground=COLORS["green"])
+        self.results_tree.tag_configure("bad", foreground=COLORS["red"])
+
+    def _build_checklist_page(self) -> None:
+        page = self.pages["Чек-лист"]
+        intro = Frame(page, bg=COLORS["card"], padx=18, pady=15, highlightbackground=COLORS["border"], highlightthickness=1)
+        intro.pack(fill=X, pady=(0, 14))
+        Label(intro, text="КОНТРОЛЬНЫЕ ДЕЙСТВИЯ", bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
+        Label(intro, text="Отметки автоматически сохраняются локально для текущей даты.", bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(4, 10))
+        self.checklist_progress = StringVar(value="Выполнено: 0 из 6")
+        Label(intro, textvariable=self.checklist_progress, bg=COLORS["card"], fg=COLORS["green"], font=("Segoe UI Semibold", 9)).pack(anchor="w", pady=(0, 7))
+        self.progressbar = ttk.Progressbar(intro, style="Duty.Horizontal.TProgressbar", maximum=len(CHECKLIST_ITEMS), mode="determinate")
+        self.progressbar.pack(fill=X)
+
+        list_card = Frame(page, bg=COLORS["card"], padx=18, pady=12, highlightbackground=COLORS["border"], highlightthickness=1)
+        list_card.pack(fill=X)
+        self.check_vars: dict[str, BooleanVar] = {}
+        for item in CHECKLIST_ITEMS:
+            variable = BooleanVar(value=self.checklist_state.get(item, False))
+            self.check_vars[item] = variable
+            row = Frame(list_card, bg=COLORS["card"])
+            row.pack(fill=X, pady=5)
+            check = Checkbutton(row, text=item, variable=variable, command=lambda name=item, var=variable: self.on_checklist_change(name, var.get()),
+                                bg=COLORS["card"], fg=COLORS["text"], activebackground=COLORS["card"], activeforeground=COLORS["text"],
+                                selectcolor=COLORS["input"], font=("Segoe UI", 9), anchor="w", padx=8, pady=4)
+            check.pack(fill=X)
+
+        bottom = Frame(page, bg=COLORS["background"])
+        bottom.pack(fill=X, pady=12)
+        self._make_button(bottom, "Сбросить отметки на сегодня", self.reset_checklist, secondary=True, compact=True).pack(side=LEFT)
+        self._update_checklist_progress()
+
+    def _build_handover_page(self) -> None:
+        page = self.pages["Передача смены"]
+        intro = Frame(page, bg=COLORS["card"], padx=16, pady=12, highlightbackground=COLORS["border"], highlightthickness=1)
+        intro.pack(fill=X, pady=(0, 12))
+        Label(intro, text="ЗАМЕЧАНИЯ И НЕЗАКРЫТЫЕ ВОПРОСЫ", bg=COLORS["card"], fg=COLORS["text"], font=("Segoe UI Semibold", 10)).pack(anchor="w")
+        Label(intro, text="Текст автоматически сохраняется на этом компьютере. Не включайте в отчёт пароли, токены и персональные данные.", bg=COLORS["card"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(4, 0))
+
+        note_frame = Frame(page, bg=COLORS["card"], padx=12, pady=12, highlightbackground=COLORS["border"], highlightthickness=1)
+        note_frame.pack(fill=BOTH, expand=True)
+        self.notes_text = Text(note_frame, wrap="word", bg=COLORS["input"], fg=COLORS["text"], insertbackground=COLORS["text"],
+                               selectbackground="#34466a", relief="flat", bd=0, padx=12, pady=10, font=("Segoe UI", 10), undo=True)
+        notes_scroll = ttk.Scrollbar(note_frame, orient=VERTICAL, command=self.notes_text.yview)
+        self.notes_text.configure(yscrollcommand=notes_scroll.set)
+        self.notes_text.pack(side=LEFT, fill=BOTH, expand=True)
+        notes_scroll.pack(side=RIGHT, fill=Y)
+        self.notes_text.insert("1.0", self.saved_notes)
+        self.notes_text.bind("<KeyRelease>", self._schedule_notes_save)
+        self.notes_text.bind("<FocusOut>", lambda _event: self.save_notes())
+
+        actions = Frame(page, bg=COLORS["background"])
+        actions.pack(fill=X, pady=(12, 0))
+        self._make_button(actions, "Сформировать TXT-отчёт", self.export_handover, compact=False).pack(side=LEFT)
+        self._make_button(actions, "Сохранить заметки", self.save_notes, secondary=True, compact=True).pack(side=LEFT, padx=(8, 0))
+
+    def _build_journal_page(self) -> None:
+        page = self.pages["Журнал"]
+        toolbar = Frame(page, bg=COLORS["background"])
+        toolbar.pack(fill=X, pady=(0, 10))
+        Label(toolbar, text="Локальная история действий. URL целиком, query-параметры и учётные данные в журнал не записываются.", bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(side=LEFT, fill=X, expand=True)
+        self._make_button(toolbar, "Экспорт CSV", self.export_journal_csv, secondary=True, compact=True).pack(side=RIGHT, padx=(8, 0))
+        self._make_button(toolbar, "Обновить", self.refresh_journal, compact=True).pack(side=RIGHT)
+        wrapper, self.journal_tree = self._make_tree(page, (("time", "Время", 145), ("category", "Раздел", 120), ("host", "Сервер", 170), ("port", "Порт", 65), ("result", "Событие", 130), ("details", "Описание", 330)), height=18)
+        wrapper.pack(fill=BOTH, expand=True)
+
+    # ------------------------------ actions -----------------------------
+
+    def set_status(self, text: str, color: str = "muted") -> None:
+        self.footer_status.configure(text=text, fg=COLORS.get(color, color))
+
+    def _log_event(self, category: str, host: str, port: str, result: str, details: str) -> None:
+        event = {
+            "Time": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S"),
+            "Category": category,
+            "Host": host,
+            "Port": port,
+            "Result": result,
+            "Details": details[:200],
+        }
+        self.store.append_event(event)
+
+    def open_category(self, key: str) -> None:
+        """Start a supervised, one-at-a-time Firefox launch sequence.
+
+        Each URL opens in Firefox. The operator clicks the username field,
+        switches back to the launcher, and invokes the KeePass global hotkey.
+        No coordinates or credentials are stored by this app.
+        """
+        if self.sequence_dialog is not None and self.sequence_dialog.winfo_exists():
+            self.sequence_dialog.lift()
+            self.sequence_dialog.focus_force()
+            self.set_status("Последовательное открытие уже выполняется.", "amber")
+            return
+
+        urls = list(self.links.get(key, []))
+        if not urls:
+            messagebox.showinfo(APP_NAME, f"Для раздела «{CATEGORY_INFO[key]['title']}» ещё не сохранены адреса.")
+            self.open_settings()
+            return
+
+        dialog = Toplevel(self)
+        self.sequence_dialog = dialog
+        self.sequence_state = {
+            "key": key,
+            "urls": urls,
+            "index": 0,
+            "opened": 0,
+            "skipped": 0,
+            "failed": 0,
+            "current_host": "",
+            "current_port": "",
+            "current_opened": False,
+            "finished": False,
+            "keepass_attempt": 0,
+            "keepass_entries_used": 0,
+            "keepass_retry_same_record": False,
+        }
+        dialog.title(f"Последовательный запуск · {CATEGORY_INFO[key]['title']}")
+        dialog.geometry("760x470")
+        dialog.minsize(700, 440)
+        dialog.configure(bg=COLORS["background"])
+        dialog.transient(self)
+        dialog.protocol("WM_DELETE_WINDOW", self._finish_sequence)
+
+        outer = Frame(dialog, bg=COLORS["background"], padx=22, pady=20)
+        outer.pack(fill=BOTH, expand=True)
+
+        Label(outer, text="ПОСЛЕДОВАТЕЛЬНОЕ ОТКРЫТИЕ", bg=COLORS["background"], fg=COLORS["accent"], font=("Segoe UI Semibold", 9)).pack(anchor="w")
+        Label(outer, text=CATEGORY_INFO[key]["title"], bg=COLORS["background"], fg=COLORS["text"], font=("Segoe UI Semibold", 19)).pack(anchor="w", pady=(4, 12))
+
+        self.sequence_progress = StringVar(value=f"Ссылка 1 из {len(urls)}")
+        Label(outer, textvariable=self.sequence_progress, bg=COLORS["panel"], fg=COLORS["text"], font=("Segoe UI Semibold", 10), padx=12, pady=10).pack(fill=X)
+
+        self.sequence_host = StringVar(value="Подготовка адреса…")
+        Label(outer, textvariable=self.sequence_host, bg=COLORS["background"], fg=COLORS["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w", pady=(15, 4))
+
+        self.sequence_message = StringVar(value="Сейчас откроется первая ссылка в браузере.")
+        Label(outer, textvariable=self.sequence_message, bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 9), justify="left", wraplength=640).pack(anchor="w", pady=(0, 8))
+
+        notice = (
+            "Автоматический режим: после открытия страницы лаунчер ждёт 5 секунд, "
+            "активирует KeePass и отправляет Ctrl+V. Начиная со второй страницы "
+            "перед Ctrl+V выбирается следующая запись клавишей ↓. "
+            "Поле логина в Firefox должно быть заранее в фокусе, а KeePass — разблокирован. "
+            "Пароли лаунчеру недоступны."
+        )
+        Label(outer, text=notice, bg=COLORS["panel"], fg=COLORS["muted"], font=("Segoe UI", 9), justify="left", wraplength=690, padx=12, pady=12).pack(fill=X, pady=(5, 10))
+
+        self.sequence_autotype_button = self._make_button(outer, "Повторить действие KeePass", self._authorize_current, compact=True)
+        self.sequence_autotype_button.pack(fill=X, pady=(0, 9))
+        self.sequence_autotype_button.configure(state="disabled")
+
+        actions = Frame(outer, bg=COLORS["background"])
+        actions.pack(fill=X, side="bottom")
+        self.sequence_retry_button = self._make_button(actions, "Повторить", self._retry_sequence_current, secondary=True, compact=True)
+        self.sequence_retry_button.pack(side=LEFT)
+        self.sequence_skip_button = self._make_button(actions, "Без входа / пропустить", self._skip_sequence_current, secondary=True, compact=True)
+        self.sequence_skip_button.pack(side=LEFT, padx=(8, 0))
+        self.sequence_next_button = self._make_button(actions, "Готово — следующая ссылка →", self._advance_sequence, compact=True)
+        self.sequence_next_button.pack(side=RIGHT)
+        self.sequence_next_button.configure(state="disabled")
+
+        self.sequence_finish_button = self._make_button(actions, "Завершить", self._finish_sequence, secondary=True, compact=True)
+        self.sequence_finish_button.pack(side=RIGHT, padx=(0, 8))
+
+        # Defer opening slightly so that the dialog is fully drawn first.
+        dialog.after(150, self._open_sequence_current)
+
+    def _launch_saved_url(self, raw_url: str) -> tuple[bool, str, str, str]:
+        """Open one explicitly saved URL in Mozilla Firefox."""
+        host = ""
+        port = ""
+        try:
+            normalized = normalize_url(raw_url)
+            host, endpoint_port = endpoint_from_url(normalized)
+            port = str(endpoint_port)
+            open_in_firefox(normalized)
+            return True, host, port, "Команда открытия передана браузеру"
+        except Exception as exc:
+            # Never expose the full URL: it could contain a session token in its path/query.
+            safe_detail = f"{type(exc).__name__}: не удалось открыть сохранённый адрес"
+            return False, host, port, safe_detail
+
+    def _open_sequence_current(self) -> None:
+        state = self.sequence_state
+        dialog = self.sequence_dialog
+        if not state or not dialog or not dialog.winfo_exists():
+            return
+        index = int(state["index"])
+        urls = state["urls"]
+        if index >= len(urls):
+            self._finish_sequence(completed=True)
+            return
+
+        raw_url = str(urls[index])
+        ok, host, port, details = self._launch_saved_url(raw_url)
+        state["current_host"] = host
+        state["current_port"] = port
+        state["current_opened"] = ok
+        state["keepass_attempt"] = 0
+        self.sequence_progress.set(f"Ссылка {index + 1} из {len(urls)}")
+        self.sequence_host.set(host if host else "Адрес не прошёл проверку")
+
+        if ok:
+            state["opened"] = int(state["opened"]) + 1
+            self._log_event(str(state["key"]), host, port, "OPEN_REQUESTED", "Одна ссылка передана браузеру; ожидание подтверждения оператора")
+            self.sequence_message.set(
+                "Страница открыта. Через 5 секунд KeePass будет активирован. "
+                + ("Будет использована текущая запись." if int(state.get("keepass_entries_used", 0)) == 0 else "Будет выбрана следующая запись клавишей ↓.")
+            )
+            self.sequence_next_button.configure(state="disabled")
+            self.sequence_retry_button.configure(state="disabled")
+            self.sequence_autotype_button.configure(state="disabled", text="KeePass: ожидание…")
+            self.sequence_skip_button.configure(state="normal")
+            self.set_status(f"Открыта ссылка {index + 1} из {len(urls)}. Ожидание перед действием KeePass.", "green")
+            dialog.after(5000, self._run_keepass_current)
+        else:
+            state["failed"] = int(state["failed"]) + 1
+            self._log_event(str(state["key"]), host, port, "OPEN_ERROR", "Не удалось передать сохранённый адрес браузеру")
+            self.sequence_message.set(details + ". Проверьте адрес в настройках; можно повторить попытку или пропустить его.")
+            self.sequence_next_button.configure(state="disabled")
+            self.sequence_retry_button.configure(state="normal")
+            self.sequence_skip_button.configure(state="normal")
+            self.set_status(f"Не удалось открыть ссылку {index + 1} из {len(urls)}.", "red")
+
+        self.refresh_journal()
+        self.refresh_overview()
+
+    def _run_keepass_current(self) -> None:
+        """Run KeePass Ctrl+V for this URL; later URLs move the selection down once."""
+        state = self.sequence_state
+        dialog = self.sequence_dialog
+        if not state or not dialog or not dialog.winfo_exists() or not state.get("current_opened"):
+            return
+        attempt = int(state.get("keepass_attempt", 0))
+        try:
+            moved_to_next = (
+                int(state.get("keepass_entries_used", 0)) > 0
+                and not bool(state.get("keepass_retry_same_record", False))
+            )
+            sent, title = run_keepass_sequence_step(move_to_next=moved_to_next)
+            if not sent:
+                state["keepass_attempt"] = attempt + 1
+                self.sequence_message.set(title)
+                self.sequence_autotype_button.configure(state="normal", text="KeePass разблокирован — продолжить")
+                self.set_status("Ожидается разблокировка KeePass.", "amber")
+                return
+            state["autotype_sent"] = True
+            state["keepass_attempt"] = 0
+            state["keepass_entries_used"] = int(state.get("keepass_entries_used", 0)) + 1
+            state["keepass_retry_same_record"] = False
+            host = str(state.get("current_host", ""))
+            self._log_event(
+                str(state["key"]), host, "", "KEEPASS_CTRL_V_SENT",
+                "В KeePass отправлена комбинация Ctrl+V" + (" после выбора следующей записи клавишей вниз" if moved_to_next else " для текущей записи"),
+            )
+            self.sequence_message.set(
+                "Комбинация Ctrl+V отправлена в KeePass. Проверьте результат входа; "
+                "следующая страница откроется автоматически через 5 секунд."
+            )
+            self.sequence_autotype_button.configure(state="disabled", text="Следующая ссылка через 5 секунд…")
+            self.set_status("Команда KeePass отправлена. Ожидание перед следующей ссылкой.", "green")
+            self.refresh_journal()
+            dialog.after(5000, self._advance_sequence)
+        except Exception as exc:
+            self.sequence_message.set(f"Не удалось выполнить действие KeePass: {exc}")
+            self.sequence_autotype_button.configure(state="normal", text="Повторить действие KeePass")
+            self.sequence_next_button.configure(state="normal", text="Перейти к следующей ссылке →")
+            self.set_status("Действие KeePass не выполнено; требуется проверка.", "amber")
+
+    def _authorize_current(self) -> None:
+        """Retry the current KeePass action without advancing the URL sequence."""
+        state = self.sequence_state
+        if not state or not state.get("current_opened"):
+            return
+        state["keepass_attempt"] = 0
+        self.sequence_autotype_button.configure(state="disabled", text="KeePass: выполнение…")
+        self._run_keepass_current()
+
+    def _retry_sequence_current(self) -> None:
+        state = self.sequence_state
+        if not state:
+            return
+        # Retry the same saved URL with the same KeePass record.
+        state["keepass_retry_same_record"] = True
+        self._open_sequence_current()
+
+    def _advance_sequence(self) -> None:
+        state = self.sequence_state
+        if not state or not state.get("current_opened"):
+            return
+        state["index"] = int(state["index"]) + 1
+        self.sequence_next_button.configure(state="disabled", text="Готово — следующая ссылка →")
+        self._open_sequence_current()
+
+    def _skip_sequence_current(self) -> None:
+        state = self.sequence_state
+        if not state:
+            return
+        index = int(state["index"])
+        urls = state["urls"]
+        if index >= len(urls):
+            self._finish_sequence(completed=True)
+            return
+        # Only host/port are kept in the journal; never log the URL itself.
+        host = str(state.get("current_host", ""))
+        port = str(state.get("current_port", ""))
+        state["skipped"] = int(state["skipped"]) + 1
+        self._log_event(str(state["key"]), host, port, "SEQUENCE_SKIPPED", "Оператор пропустил ссылку")
+        state["index"] = index + 1
+        self._open_sequence_current()
+
+    def _finish_sequence(self, completed: bool = False) -> None:
+        state = self.sequence_state
+        dialog = self.sequence_dialog
+        if not state:
+            if dialog and dialog.winfo_exists():
+                dialog.destroy()
+            self.sequence_dialog = None
+            return
+        total = len(state["urls"])
+        opened = int(state["opened"])
+        skipped = int(state["skipped"])
+        failed = int(state["failed"])
+        remaining = 0 if completed else max(0, total - int(state["index"]))
+        key = str(state["key"])
+        result = "SEQUENCE_COMPLETED" if completed else "SEQUENCE_STOPPED"
+        details = f"Передано браузеру: {opened}; пропущено: {skipped}; ошибок открытия: {failed}; осталось без обработки: {remaining}; всего: {total}"
+        self._log_event(key, "", "", result, details)
+        self.sequence_state = None
+        self.sequence_dialog = None
+        if dialog and dialog.winfo_exists():
+            dialog.destroy()
+        self.refresh_journal()
+        self.refresh_overview()
+        status = "Последовательность завершена." if completed else "Последовательность остановлена оператором."
+        self.set_status(f"{status} {details}", "green" if completed and failed == 0 else "amber")
+        if completed:
+            messagebox.showinfo(APP_NAME, f"Готово.\n\n{details}")
+
+    def start_checks(self, keys: list[str]) -> None:
+        if self.check_worker_active:
+            self.set_status("Проверка уже выполняется. Дождитесь её завершения.", "amber")
+            return
+        endpoints: list[tuple[str, str]] = []
+        for key in keys:
+            for raw in self.links.get(key, []):
+                endpoints.append((key, raw))
+        if not endpoints:
+            self.set_status("Нет сохранённых адресов для проверки.", "amber")
+            return
+
+        checked_keys = list(dict.fromkeys(key for key, _raw in endpoints))
+        self.check_worker_active = True
+        self.check_cancel.clear()
+        self.set_status(f"Выполняется ручная TCP-проверка: {len(endpoints)} адрес(ов)...", "amber")
+        if hasattr(self, "results_tree"):
+            self.results_tree.delete(*self.results_tree.get_children())
+        for key in checked_keys:
+            self.last_checks[key] = {"ok": 0, "fail": 0, "time": ""}
+            state_var = self.status_vars.get(key)
+            if state_var:
+                state_var.set("Проверка выполняется...")
+            if key in self.system_cards:
+                self.system_cards[key]["state"].set("Проверка выполняется...")
+
+        cancel_event = self.check_cancel
+
+        def worker() -> None:
+            attempted = 0
+            for key, raw in endpoints:
+                if cancel_event.is_set():
+                    break
+                attempted += 1
+                try:
+                    normalized = normalize_url(raw)
+                    host, port = endpoint_from_url(normalized)
+                    result = check_tcp_endpoint(host, port, CHECK_TIMEOUT_SECONDS)
+                    record = {
+                        "key": key,
+                        "host": host,
+                        "port": port,
+                        "success": bool(result["success"]),
+                        "milliseconds": int(result["milliseconds"]),
+                        "details": str(result["details"]),
+                    }
+                except Exception:
+                    # Do not echo malformed URLs: they may contain accidental secrets.
+                    record = {"key": key, "host": "", "port": "", "success": False,
+                              "milliseconds": 0, "details": "Некорректный или неподдерживаемый адрес"}
+                self.event_queue.put(record)
+            self.event_queue.put({"done": True, "keys": checked_keys, "total": attempted, "cancelled": cancel_event.is_set()})
+
+        threading.Thread(target=worker, name="monitoring-tcp-check", daemon=True).start()
+
+    def check_all_categories(self) -> None:
+        self.start_checks(list(CATEGORY_ORDER))
+
+    def _poll_event_queue(self) -> None:
+        try:
+            while True:
+                item = self.event_queue.get_nowait()
+                if item.get("done"):
+                    self.check_worker_active = False
+                    keys = item.get("keys", [])
+                    total = int(item.get("total", 0))
+                    if item.get("cancelled"):
+                        self.set_status("Проверка остановлена при закрытии приложения.", "amber")
+                        continue
+                    summary_bits = []
+                    for key in keys:
+                        state = self.last_checks.get(key)
+                        if state:
+                            summary_bits.append(f"{CATEGORY_INFO[key]['short']}: {state['ok']} OK / {state['fail']} ошибок")
+                    self.set_status(f"Проверка завершена ({total} адресов). " + " · ".join(summary_bits), "green" if all(self.last_checks.get(k, {}).get("fail", 0) == 0 for k in keys) else "amber")
+                    self.refresh_journal()
+                    self.refresh_overview()
+                    continue
+
+                key = str(item["key"])
+                success = bool(item["success"])
+                host = str(item["host"])
+                port = str(item["port"])
+                elapsed = int(item["milliseconds"])
+                details = str(item["details"])
+                category = CATEGORY_INFO[key]["short"]
+                state_text = "TCP доступен" if success else "Нет соединения"
+                if hasattr(self, "results_tree"):
+                    self.results_tree.insert("", END, values=(category, host or "—", port or "—", state_text, f"{elapsed} ms", details), tags=("ok" if success else "bad",))
+                current = self.last_checks.setdefault(key, {"ok": 0, "fail": 0, "time": ""})
+                current["ok" if success else "fail"] += 1
+                current["time"] = datetime.now().astimezone().strftime("%H:%M:%S")
+                if key in self.status_vars:
+                    self.status_vars[key].set(f"{current['ok']} доступно · {current['fail']} ошибок · {current['time']}")
+                if key in self.system_cards:
+                    self.system_cards[key]["state"].set(f"{current['ok']} доступно · {current['fail']} ошибок · {current['time']}")
+                self._log_event(key, host, port, "TCP_OK" if success else "TCP_FAILED", details)
+        except queue.Empty:
+            pass
+        if self.winfo_exists():
+            self.after(120, self._poll_event_queue)
+
+    # ------------------------------ checklist ---------------------------
+
+    def on_checklist_change(self, name: str, done: bool) -> None:
+        self.checklist_state[name] = bool(done)
+        try:
+            self.store.save_checklist(self.checklist_state)
+            self.set_status("Чек-лист сохранён.", "green")
+        except OSError as exc:
+            self.set_status(f"Не удалось сохранить чек-лист: {exc}", "red")
+        self._update_checklist_progress()
+        self.refresh_overview()
+
+    def _update_checklist_progress(self) -> None:
+        count = sum(1 for item in CHECKLIST_ITEMS if self.checklist_state.get(item, False))
+        if hasattr(self, "checklist_progress"):
+            self.checklist_progress.set(f"Выполнено: {count} из {len(CHECKLIST_ITEMS)}")
+        if hasattr(self, "progressbar"):
+            self.progressbar.configure(value=count)
+
+    def reset_checklist(self) -> None:
+        if not messagebox.askyesno(APP_NAME, "Снять все отметки чек-листа на сегодня?"):
+            return
+        self.checklist_state = {item: False for item in CHECKLIST_ITEMS}
+        for item, variable in self.check_vars.items():
+            variable.set(False)
+        try:
+            self.store.save_checklist(self.checklist_state)
+            self.set_status("Чек-лист сброшен на сегодня.", "amber")
+        except OSError as exc:
+            self.set_status(f"Не удалось сохранить изменения: {exc}", "red")
+        self._update_checklist_progress()
+        self.refresh_overview()
+
+    # ------------------------------ handover ----------------------------
+
+    def _schedule_notes_save(self, _event=None) -> None:
+        if self.note_save_job:
+            try:
+                self.after_cancel(self.note_save_job)
+            except Exception:
+                pass
+        self.note_save_job = self.after(650, self.save_notes)
+
+    def save_notes(self) -> None:
+        if not hasattr(self, "notes_text"):
+            return
+        if self.note_save_job:
+            try:
+                self.after_cancel(self.note_save_job)
+            except Exception:
+                pass
+            self.note_save_job = None
+        notes = self.notes_text.get("1.0", "end-1c")
+        try:
+            self.store.save_notes(notes)
+            self.set_status("Заметки передачи смены сохранены локально.", "green")
+        except OSError as exc:
+            self.set_status(f"Не удалось сохранить заметки: {exc}", "red")
+
+    def export_handover(self) -> None:
+        self.save_notes()
+        filename = f"Handover_{datetime.now().strftime('%Y%m%d_%H%M')}.txt"
+        target = filedialog.asksaveasfilename(title="Сохранить отчёт о передаче смены", defaultextension=".txt",
+                                              initialfile=filename, filetypes=(("Текстовый файл", "*.txt"),))
+        if not target:
+            return
+        done = sum(1 for item in CHECKLIST_ITEMS if self.checklist_state.get(item, False))
+        check_lines = [f"{'[x]' if self.checklist_state.get(item, False) else '[ ]'} {item}" for item in CHECKLIST_ITEMS]
+        check_summaries = []
+        for key in CATEGORY_ORDER:
+            summary = self.last_checks.get(key)
+            if summary:
+                check_summaries.append(f"{CATEGORY_INFO[key]['title']}: {summary['ok']} доступно, {summary['fail']} ошибок; {summary['time']}")
+            else:
+                check_summaries.append(f"{CATEGORY_INFO[key]['title']}: проверка не выполнялась в этой сессии")
+        notes = self.notes_text.get("1.0", "end-1c")
+        report = (
+            "MONITORING LAUNCHER — ОТЧЁТ О ПЕРЕДАЧЕ СМЕНЫ\n"
+            f"Дата формирования: {datetime.now().astimezone().strftime('%d.%m.%Y %H:%M:%S %Z')}\n\n"
+            "СОСТОЯНИЕ ПРОВЕРОК\n" + "\n".join(check_summaries) + "\n\n"
+            f"ЧЕК-ЛИСТ\nВыполнено: {done} из {len(CHECKLIST_ITEMS)}\n" + "\n".join(check_lines) + "\n\n"
+            "ЗАМЕЧАНИЯ И НЕЗАКРЫТЫЕ ВОПРОСЫ\n" + notes + "\n\n"
+            "Примечание: TCP-проверка показывает только возможность установить TCP-соединение с указанным хостом и портом. Она не подтверждает исправность самого приложения.\n"
+        )
+        try:
+            Path(target).write_text(report, encoding="utf-8-sig")
+            self._log_event("HANDOVER", "", "", "REPORT_EXPORTED", "Локальный отчёт о передаче смены сохранён")
+            self.refresh_journal()
+            self.set_status("Отчёт о передаче смены сформирован.", "green")
+            messagebox.showinfo(APP_NAME, "Отчёт успешно сохранён.")
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"Не удалось сохранить отчёт:\n{exc}")
+
+    # ------------------------------ settings ----------------------------
+
+    def open_settings(self) -> None:
+        dialog = Toplevel(self)
+        dialog.title("Настройки рабочих ссылок")
+        dialog.geometry("820x650")
+        dialog.minsize(760, 600)
+        dialog.configure(bg=COLORS["background"])
+        dialog.transient(self)
+        dialog.grab_set()
+
+        outer = Frame(dialog, bg=COLORS["background"], padx=20, pady=18)
+        outer.pack(fill=BOTH, expand=True)
+        Label(outer, text="НАСТРОЙКА РАБОЧИХ ССЫЛОК", bg=COLORS["background"], fg=COLORS["text"], font=("Segoe UI Semibold", 16)).pack(anchor="w")
+        Label(outer, text="Каждый адрес — с новой строки. HTTP и HTTPS. Не вставляйте ссылки с логинами, паролями или временными токенами.",
+              bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 8), wraplength=740, justify="left").pack(anchor="w", pady=(5, 13))
+
+        style = ttk.Style(dialog)
+        style.configure("Settings.TNotebook", background=COLORS["background"], borderwidth=0)
+        style.configure("Settings.TNotebook.Tab", background=COLORS["panel"], foreground=COLORS["muted"], padding=(16, 9), font=("Segoe UI Semibold", 9))
+        style.map("Settings.TNotebook.Tab", background=[("selected", COLORS["accent"])], foreground=[("selected", COLORS["white"])])
+        notebook = ttk.Notebook(outer, style="Settings.TNotebook")
+        notebook.pack(fill=BOTH, expand=True)
+        editors: dict[str, Text] = {}
+
+        for key in CATEGORY_ORDER:
+            tab = Frame(notebook, bg=COLORS["panel"], padx=15, pady=15)
+            notebook.add(tab, text=CATEGORY_INFO[key]["short"])
+            Label(tab, text=CATEGORY_INFO[key]["title"], bg=COLORS["panel"], fg=COLORS["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
+            Label(tab, text="Пример: https://monitor.company.local", bg=COLORS["panel"], fg=COLORS["muted"], font=("Segoe UI", 8)).pack(anchor="w", pady=(4, 9))
+            text_frame = Frame(tab, bg=COLORS["input"], highlightbackground=COLORS["border"], highlightthickness=1)
+            text_frame.pack(fill=BOTH, expand=True)
+            editor = Text(text_frame, wrap="none", bg=COLORS["input"], fg=COLORS["text"], insertbackground=COLORS["text"],
+                          selectbackground="#34466a", relief="flat", bd=0, padx=12, pady=10, font=("Consolas", 10), undo=True)
+            scrollbar = ttk.Scrollbar(text_frame, orient=VERTICAL, command=editor.yview)
+            editor.configure(yscrollcommand=scrollbar.set)
+            editor.pack(side=LEFT, fill=BOTH, expand=True)
+            scrollbar.pack(side=RIGHT, fill=Y)
+            editor.insert("1.0", "\n".join(self.links.get(key, [])))
+            editors[key] = editor
+
+        footer = Frame(outer, bg=COLORS["background"])
+        footer.pack(fill=X, pady=(13, 0))
+        Label(footer, text="Настройки сохраняются в %APPDATA%\\MonitoringLauncher\\links.json", bg=COLORS["background"], fg=COLORS["subtle"], font=("Segoe UI", 8)).pack(side=LEFT)
+
+        def save() -> None:
+            new_links: dict[str, list[str]] = {key: [] for key in CATEGORY_ORDER}
+            errors: list[str] = []
+            for key in CATEGORY_ORDER:
+                lines = editors[key].get("1.0", "end-1c").splitlines()
+                for line_number, line in enumerate(lines, 1):
+                    candidate = line.strip()
+                    if not candidate or candidate.startswith("#"):
+                        continue
+                    try:
+                        normalized = normalize_url(candidate)
+                    except ValueError as exc:
+                        errors.append(f"{CATEGORY_INFO[key]['short']}, строка {line_number}: {exc}")
+                        continue
+                    if normalized not in new_links[key]:
+                        new_links[key].append(normalized)
+            if errors:
+                messagebox.showwarning(APP_NAME, "Исправьте адреса перед сохранением:\n\n" + "\n".join(errors[:12]), parent=dialog)
+                return
+            try:
+                self.store.save_links(new_links)
+            except OSError as exc:
+                messagebox.showerror(APP_NAME, f"Не удалось сохранить настройки:\n{exc}", parent=dialog)
+                return
+            self.links = new_links
+            self._log_event("SETTINGS", "", "", "LINKS_SAVED", "Настройки рабочих ссылок обновлены")
+            self.refresh_everything()
+            self.set_status("Рабочие ссылки сохранены.", "green")
+            dialog.destroy()
+
+        self._make_button(footer, "Отмена", dialog.destroy, secondary=True, compact=True).pack(side=RIGHT, padx=(8, 0))
+        self._make_button(footer, "Сохранить настройки", save, compact=True).pack(side=RIGHT)
+        self._make_button(
+            footer,
+            "Как работает KeePass Auto-Type",
+            lambda: messagebox.showinfo(
+                APP_NAME,
+                "Калибровка координат не нужна.\n\n"
+                "Перед запуском последовательности убедитесь, что поле логина открываемой страницы "
+                "получает фокус автоматически. После открытия каждой страницы лаунчер ждёт 5 секунд, "
+                "активирует KeePass и отправляет Ctrl+V. Для второй и последующих страниц перед этим "
+                "нажимается стрелка вниз один раз, чтобы выбрать следующую запись.\n\n"
+                "Если KeePass ещё не запущен, лаунчер откроет его. Разблокируйте базу и нажмите "
+                "«KeePass разблокирован — продолжить». Не запускайте последовательность, если "
+                "порядок записей в KeePass не совпадает с порядком ссылок."
+            ),
+            secondary=True,
+            compact=True,
+        ).pack(side=LEFT)
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+
+    # ------------------------------ journal/export ----------------------
+
+    def refresh_journal(self) -> None:
+        if not hasattr(self, "journal_tree"):
+            return
+        self.journal_tree.delete(*self.journal_tree.get_children())
+        for event in self.store.read_events(MAX_JOURNAL_ROWS):
+            tag = "ok" if event["result"] in ("TCP_OK", "OPEN_REQUESTED", "REPORT_EXPORTED", "LINKS_SAVED") else ("bad" if "ERROR" in event["result"] or "FAILED" in event["result"] else "")
+            self.journal_tree.insert("", END, values=(event["time"], event["category"], event["host"], event["port"], event["result"], event["details"]), tags=(tag,) if tag else ())
+        self.refresh_overview()
+
+    def export_journal_csv(self) -> None:
+        filename = f"Monitoring_Journal_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+        target = filedialog.asksaveasfilename(title="Экспорт журнала", defaultextension=".csv", initialfile=filename,
+                                              filetypes=(("CSV", "*.csv"),))
+        if not target:
+            return
+        events = self.store.read_events(limit=5000)
+        try:
+            with Path(target).open("w", encoding="utf-8-sig", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=("time", "category", "host", "port", "result", "details"), delimiter=";")
+                writer.writeheader()
+                writer.writerows(events)
+            self.set_status(f"Экспортировано событий: {len(events)}.", "green")
+            messagebox.showinfo(APP_NAME, f"Журнал сохранён:\n{target}")
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"Не удалось экспортировать журнал:\n{exc}")
+
+    # ------------------------------ refresh/close -----------------------
+
+    def refresh_overview(self) -> None:
+        if hasattr(self, "metric_vars"):
+            self.metric_vars["links"].set(str(sum(len(self.links.get(key, [])) for key in CATEGORY_ORDER)))
+            self.metric_vars["checks"].set(str(sum(int(value.get("ok", 0)) + int(value.get("fail", 0)) for value in self.last_checks.values())))
+            self.metric_vars["events"].set(str(len(self.store.read_events(limit=5000))))
+        for key in CATEGORY_ORDER:
+            count = len(self.links.get(key, []))
+            if key in self.count_vars:
+                self.count_vars[key].set(f"{count} ссылок" if count != 1 else "1 ссылка")
+            if key in self.system_cards:
+                self.system_cards[key]["count"].set(f"Сохранено адресов: {count}")
+        if hasattr(self, "overview_tree"):
+            self.overview_tree.delete(*self.overview_tree.get_children())
+            for event in self.store.read_events(limit=5):
+                self.overview_tree.insert("", END, values=(event["time"], event["category"], event["host"], event["result"], event["details"]))
+
+    def refresh_everything(self) -> None:
+        self.refresh_overview()
+        self.refresh_journal()
+        self._update_checklist_progress()
+
+    def _on_close(self) -> None:
+        self.check_cancel.set()
+        try:
+            self.save_notes()
+        except Exception:
+            pass
+        self.destroy()
+
+
+def run() -> int:
+    if sys.version_info < (3, 10):
+        print("Для Monitoring Launcher требуется Python 3.10 или новее.", file=sys.stderr)
+        return 2
+    try:
+        app = MonitoringLauncher()
+        app.mainloop()
+        return 0
+    except Exception as exc:
+        try:
+            messagebox.showerror(APP_NAME, f"Не удалось запустить приложение:\n{exc}")
+        except Exception:
+            print(f"Не удалось запустить приложение: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(run())
