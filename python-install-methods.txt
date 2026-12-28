@@ -1,0 +1,98 @@
+================================================================
+СПОСОБЫ УСТАНОВКИ PYTHON ЧЕРЕЗ POWERSHELL (Windows)
+================================================================
+Примечание: JDK (Java) для Python НЕ нужен — это другой язык.
+Права администратора обычно не требуются (установка в профиль
+пользователя). Проверка после установки — в НОВОМ окне PowerShell:
+
+    python --version
+
+----------------------------------------------------------------
+СПОСОБ 1: Официальный установщик с python.org (рекомендуется)
+----------------------------------------------------------------
+
+# 1. Скачать установщик
+Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.7/python-3.12.7-amd64.exe" -OutFile "$env:USERPROFILE\Downloads\python-installer.exe"
+
+# 2. Тихая установка в профиль пользователя с добавлением в PATH
+& "$env:USERPROFILE\Downloads\python-installer.exe" /quiet InstallAllUsers=0 PrependPath=1 Include_test=0
+
+# Если тихая установка не сработала — интерактивный запуск:
+Start-Process "$env:USERPROFILE\Downloads\python-installer.exe"
+# В окне установщика отметить:
+#   [x] Add python.exe to PATH
+#   [x] Install Python 3.12 for this user only
+# Затем Install Now
+
+----------------------------------------------------------------
+СПОСОБ 2: winget (если доступен — на банковских ПК часто нет)
+----------------------------------------------------------------
+
+winget --version        # проверить наличие
+winget install --id Python.Python.3.12 -e --scope user
+
+Если "winget не распознано" — переходить к способу 1 или 3.
+
+----------------------------------------------------------------
+СПОСОБ 3: Портабельный Python без установки (zip-архив)
+----------------------------------------------------------------
+Если exe не запускается вообще.
+
+# Скачать standalone-сборку с GitHub
+Invoke-WebRequest -Uri "https://github.com/astral-sh/python-build-standalone/releases/latest/download/cpython-3.12.7+20241016-x86_64-pc-windows-msvc-install_only.tar.gz" -OutFile "$env:USERPROFILE\Downloads\python.tar.gz"
+
+# Распаковать (tar встроен в Windows 10/11)
+tar -xzf "$env:USERPROFILE\Downloads\python.tar.gz" -C "$env:USERPROFILE\Downloads\python-portable"
+
+# Найти python.exe внутри архива
+Get-ChildItem -Recurse -Filter python.exe "$env:USERPROFILE\Downloads\python-portable"
+
+# Запуск (путь подставить найденный)
+& "$env:USERPROFILE\Downloads\python-portable\python\python.exe" --version
+
+----------------------------------------------------------------
+СПОСОБ 4: Установка с флешки (если интернет/загрузки заблокированы)
+----------------------------------------------------------------
+1. На личном компьютере скачать установщик:
+   https://www.python.org/downloads/
+   (файл python-3.12.7-amd64.exe, ~25 МБ)
+2. Перенести на рабочий ПК через флешку.
+3. Запустить python-installer.exe, отметить:
+   [x] Add python.exe to PATH
+   [x] Install for this user only
+4. Install Now
+
+----------------------------------------------------------------
+ЕСЛИ ЧТО-ТО НЕ РАБОТАЕТ
+----------------------------------------------------------------
+- Execution Policy (для скриптов):
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+- Проверить, открывается ли https://www.python.org в браузере
+  на рабочем ПК. Если нет — только способ с флешкой.
+
+- На банковских ПК ПО может требовать согласования с ИТ —
+  подайте заявку, иначе антивирус может заблокировать запуск.
+
+================================================================
+GIT: КОМАНДЫ ДЛЯ РАБОТЫ С РЕПОЗИТОРИЕМ
+================================================================
+Репозиторий: https://github.com/ilya-darahakupets/commandss
+
+Инициализация (уже выполнено):
+    git init -b main
+    git add .
+    git commit -m "Initial commit"
+    gh repo create commandss --private --source=. --remote=origin --push
+
+Ежедневный цикл:
+    cd ~/Desktop/commandss        # или путь к папке с репозиторием
+    git status                    # что изменилось
+    git add .                     # добавить все изменения
+    git commit -m "описание"      # зафиксировать
+    git push                      # отправить на GitHub
+
+Полезное:
+    git log --oneline             # история коммитов
+    git pull                      # забрать изменения с GitHub
+    git diff                      # посмотреть различия
