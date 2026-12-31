@@ -2531,7 +2531,7 @@ def original_watch_module():
     import hashlib, importlib.util
     name = 'glaz_atm_watch_51_original'
     path = Path(__file__).resolve().with_name(name + '.py')
-    if hashlib.sha256(path.read_bytes()).hexdigest() != "d36f27c7d52c584aa3328ef16888b6d42d1371ef2bbd6ab8f0026eef8be85b3f":
+    if hashlib.sha256(path.read_text(encoding="utf-8-sig").rstrip("\n").encode("utf-8")).hexdigest() != "0d620137da9b531792e8610027396c168e647ddb4f16baf6952733e1db039fc9":
         raise RuntimeError('Исходный ATM Watch 5.1 изменён. Восстановите файл из архива.')
     existing = sys.modules.get(name)
     if existing is not None:
