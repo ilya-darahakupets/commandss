@@ -1,3 +1,388 @@
+3. Откройте в Firefox главную страницу оператора NSD с разделом «Инциденты». Проверьте используемый банк и отсутствие ранее созданных заявок. В ATM Watch нажмите «Зарегистрировать в NSD». В окне сверки проверьте список и подтвердите. В течение 25 секунд перейдите в Firefox. Утилита сама открывает «Действия с ATM», если требуется, нажимает «Добавить запрос», заполняет и сохраняет отдельную форму для каждого выбранного ATM. Дождитесь завершения. Не переключайте вкладки.
+Пример. Для ATM00123 из группы BR795 WIN RCY в заявку попадут 00123 и 795. При двух причинах приоритет у неисправности диспенсера. Нулевая сумма без подтверждённого сбоя диспенсера означает «Нет денег». Остальные поля NSD сохраняют значения по умолчанию.
+
+# Если встречается повтор TID или неясный BYN
+Двойной щелчок по повтору показывает исходные группы и результаты. Выбирайте группу только после сверки с SmartVista. Один TID может попасть в регистрацию один раз. Без подтверждённой группы или признаков неисправности заявка недоступна. Неясный BYN сам по себе не означает ноль. Подтверждённый Dispenser Down учитывается независимо от суммы. Подробности — во вкладках «Сверка» и «Ход проверки».
+Кнопка «Учёт отправки» необязательна. При включении программа читает новые сообщения об отправке в Firefox, ставит галочку и копирует следующий TID. Если уведомление не прочитано, остановите учёт, проверьте результат вручную и отметьте строку. Не повторяйте команду из-за отсутствия галочки.
+# После сохранения
+Возврат на главную страницу не подтверждает присвоение номера. «Ещё → Журнал NSD» открывает историю, архив и сохранённые черновики. Внесите выданный номер, сверив его в NSD. При прерывании сохранения повтор блокируется. Если точно проверили, что заявки нет, в журнале откройте «Сохранённые заявки», выберите строку и нажмите «Разрешить повтор». Журнал хранится локально в atm_incidents.db и не видит действия других компьютеров.
+«Ещё» содержит проверку страницы NSD без изменений, журнал проверки, экспорт CSV, учебный пример и настройку копирования. Двойной щелчок по обычной строке копирует номер ATM.
+"""),
+('files','SVBO CHECKED',"""Здесь можно проверить папки MC и VISA за выбранную дату и открыть исходный HTML-отчёт. Для входа в SVBO через Firefox используйте «Мониторинг» → «Транзакции».
+
+# Как проверить все папки
+1. Сверьте дату справа вверху. Можно ввести её в формате ДД.ММ.ГГГГ или выбрать мышью в календаре. Эту же дату использует раздел «Письма».
+2. В поле «Корень Drive_L» должна быть папка, внутри которой находится CSS. При необходимости нажмите «Обзор» и выберите корневую папку. Нажмите «Папка» на карточке для перехода в конкретный каталог через Total Commander или Проводник.
+3. Оставьте флажки на нужных карточках. Для проверки только отчётов выберите одну MC (Audit).
+4. В указанное на карточке время нажмите «Начать проверку». Проверка запускается вручную сразу после нажатия. Автоматического запуска по времени нет.
+5. Сверьте дату над результатами и статусы на карточках. Откройте «Журнал». Там указаны маски, пути и найденные файлы. Нажмите «Копировать журнал», чтобы перенести текст в другое окно.
+
+# Что проверяется
+MC (IPM) и MC (IPM\\1118) проверяйте в 07:10. В первой папке проверяются файлы по маске MCI.AR.R111.P.E00086034.*, в 1118 проверяются все файлы. Если папка 1118 отсутствует, в журнале появится информационная запись.
+
+MC (Audit) проверяйте ровно в 08:50. Программа ищет audit-*.html в CSS\\MC\\Reports\\Logs_MFE. Достаточно совпадения даты в имени ГГГГ-ММ-ДД, даты создания или изменения.
+
+VISA (BASE2) проверяйте в 10:10. В папке CSS\\VISA\\Output\\BASE2 проверяются файлы CTF*.VI0. Для IPM, 1118 и BASE2 файлы с выбранной датой создания попадут в замечания.
+
+! После смены даты или пути запустите проверку повторно. Дата над журналом относится к завершённой проверке. Кнопка «Очистить» убирает результаты с экрана. Исходные файлы остаются на месте."""),
+('files','Лист аудита',"""Лист аудита содержит все HTML-отчёты за проверенную дату, включая отчёты без замечаний. Число рядом с названием показывает их количество.
+
+# Как потренироваться без рабочей сети
+Нажмите «Учебный пример» в SVBO CHECKED. Откроется лист с тремя вымышленными отчётами. Выберите первый и нажмите «Открыть в браузере». В таблице две строки. В другом отчёте список пуст, в третьем нет самой таблицы. В примере не используются рабочие папки и автоматическое открытие. Временные файлы удаляются при штатном выходе.
+
+Над таблицей учебных данных всегда есть красная подпись «УЧЕБНЫЙ ПРИМЕР». Нажмите «Начать проверку», чтобы заменить их рабочими результатами.
+
+# Как открыть отчёт после проверки
+1. В SVBO CHECKED выберите MC (Audit) и нажмите «Начать проверку». Если отмечена только эта карточка, программа сама покажет список найденных отчётов.
+2. Если выбран «Журнал», нажмите «Лист аудита». Сначала показаны отчёты с ошибками и файлы, требующие ручной проверки.
+3. Выберите строку. Под таблицей появится первая запись об ошибке или пояснение. Столбец «Создан» показывает дату создания файла. Она может отличаться от даты в его имени.
+4. Нажмите «Открыть в браузере», клавишу Enter в таблице или дважды щёлкните строку. Откроется исходный HTML-файл в Microsoft Edge при обнаружении браузера в стандартной папке или в браузере по умолчанию.
+5. В браузере нажмите Ctrl + F, введите Unsuccessful и просмотрите строки соответствующей таблицы. Вернитесь в программу клавишами Alt + Tab, чтобы проверить другой файл.
+
+# Как понять результат
+«Без ошибок» означает, что в таблице Unsuccessful не обнаружено записей. «Есть ошибки» означает, что в ней найдены строки. Их количество видно в столбце Unsuccessful.
+
+«Сверить вручную» означает, что файл не удалось полностью прочитать или таблица не распознана. Прочерк в столбце количества означает, что число записей неизвестно. Для просмотра обеих групп замечаний включите «Только с замечаниями».
+
+# Автоматическое открытие
+Перед запуском можно отметить «Открывать ошибки в браузере». Автоматически откроются отчёты с записями в Unsuccessful. Если их больше пяти, программа запросит подтверждение. Остальные файлы можно открыть вручную из таблицы.
+
+# Если список пуст
+Выключите фильтр, проверьте дату рядом с результатами, отметку MC (Audit) и сообщения в журнале. Если файл переместили, используйте «Папка» на карточке MC (Audit) и запустите новую проверку. Для связи с ответственными откройте «Контакты ОЛ».
+
+! Список остаётся доступным при переходах по вкладкам до новой проверки, очистки или выхода из приложения. Для открытия нужен доступ к исходной папке."""),
+
+('card','Определить карту',"""BIN — первые цифры карты. По этому префиксу справочник помогает определить банк и платёжную систему. Токен может иметь свой префикс, связанный с префиксом карты.
+
+# Первая загрузка
+1. Нажмите «Загрузить Domestics» и выберите файл с диапазонами. Дождитесь числа записей. Это основной справочник банков.
+2. Для поиска по токенам нажмите «Загрузить TOKN» и выберите второй файл. Если его нет, поиск по обычному BIN всё равно работает.
+3. Оставьте «Автозагрузка» включённой, если при следующем запуске нужно открыть те же базы. Снятие флажка отключает чтение при старте.
+
+# Как выполнить поиск
+1. Вставьте префикс в поле над кнопками. Для нескольких префиксов используйте отдельные строки. Обычно достаточно 4–8 цифр. Можно проверить ввод на вымышленном префиксе 40001234.
+2. Нажмите «Проверить» или Ctrl + Enter. В каждой строке результата посмотрите банк, систему, признак токена и связь с TOKN.
+3. Дважды щёлкните по интересующей строке либо выделите её и нажмите «Совпадения». Если диапазоны пересекаются, первым показан наиболее узкий. Для возврата нажмите «Проверить».
+4. «Все Domestics» и «Все TOKN» показывают загруженные записи. Ctrl + C копирует выбранную строку. «Очистить» убирает ввод и результаты без удаления справочников.
+
+# Как понимать сообщения
+Знак вопроса у системы означает предположение по префиксу. «Нет базы» означает, что Domestics не загружен. «Нет совпадений» означает, что диапазон не найден. При конфликте TOKN проверьте источник и все связанные записи.
+
+! Используйте только необходимый префикс. Полный номер, срок действия, PIN и код с оборота для поиска не нужны."""),
+('card','Форматы справочников',"""При выборе справочника сверьте содержимое столбцов с примерами ниже. Обработка выполняется локально.
+
+# Domestics
+Столбец A — название банка. Столбец B — начало диапазона. Столбец C — конец. Имя листа используется как название платёжной системы.
+
+Пример строки для учебного файла
+Учебный банк | 40001200 | 40001299
+
+Если диапазоны занимают несколько строк, пустое имя банка продолжается из предыдущей строки. Полностью пустая строка прекращает такое продолжение.
+
+# TOKN
+Столбец A — Card_BIN, префикс исходной карты. Столбец B — Token_BIN, префикс токена. Для обоих требуется минимум шесть цифр.
+
+Пример двух ячеек
+40001234 | 90000001
+
+В примерах вертикальная черта разделяет ячейки. В Excel вводите значения по разным столбцам. Для CSV используйте точку с запятой, запятую или табуляцию.
+
+# Если файл не загрузился
+Поддерживаются XLSX, XLSM, обычный XLS 97–2003, CSV и TSV. Предельный размер исходного файла — 128 МБ. Для префиксов с нулями в начале используйте текстовые ячейки. Формулы не пересчитываются, макросы не запускаются. Если книга защищена или не содержит готовых значений, запросите разрешённую копию со значениями в формате XLSX. При ошибке новой загрузки предыдущая база остаётся в памяти."""),
+('letters','Письма и дата',"""В списке слева восемь плановых и семь срочных шаблонов. Справа расположен редактируемый текст выбранного письма.
+
+# Как подготовить уведомление
+1. Нажмите «Календарь» и выберите дату работ. Стрелки переключают месяцы. «Сегодня» возвращает текущую дату. Эту же дату использует SVBO CHECKED.
+2. Слева раскройте группу «ПЛАНОВЫЕ» или «СРОЧНЫЕ» и выберите название работ. Если тема не помещается, прокрутите список вправо.
+3. Сверьте дату в самом тексте, время начала и окончания работ, перечень сервисов и адресатов. При необходимости измените текст справа.
+4. Нажмите «Копировать». Откройте почтовую программу, создайте черновик, поставьте курсор в область текста и нажмите Ctrl + V. Отправку выполняет сотрудник.
+
+# Как исправить дату или вернуть исходный текст
+Если вы уже внесли правки, изменение даты не перезапишет их. Сначала сохраните нужный текст в черновике. Нажмите «Восстановить», чтобы вернуть исходный шаблон с новой датой.
+
+! При смене темы или закрытии программы правки письма теряются. Скопируйте нужный вариант заранее."""),
+('Anti','AntiLogout',"""Раздел управляет мышью и клавиатурой Windows. Используйте его только на разрешённых страницах с безопасными точками. Программа не определяет, какая команда находится под указателем.
+
+# Подготовка
+1. Разместите рабочие страницы в первых четырёх вкладках одного окна браузера. Ctrl + 1 соответствует первой вкладке, Ctrl + 2 — второй и так далее. Закреплённые вкладки тоже учитываются.
+2. В программе откройте AntiLogout. Нажмите «Обновить» и выберите нужное окно. Если окон несколько, сверьте заголовок.
+3. Отметьте «Использовать» на нужных карточках. Для каждой сначала выберите в браузере соответствующую вкладку. Вернитесь в программу и нажмите «Захват · 3 с». За три секунды перейдите в браузер и наведите мышь на точку. Нажимать мышью не нужно.
+4. Вернитесь в программу. В полях X и Y появятся координаты. Повторите для всех нужных вкладок и нажмите «Сохранить».
+
+# Как проверить точку
+Нажмите «Проверить точки», чтобы сверить координаты с границами окна и экрана. Для ручной проверки выберите номер в списке «Вкладка», нажмите «Клик один раз» и внимательно прочитайте подтверждение. Ручная команда использует выбранный номер, а флажки определяют состав автоцикла.
+
+# Запуск и остановка
+Укажите паузу от 1 до 120 минут. Нажмите «Старт автоцикла» и подтвердите действие. Первый проход начнётся сразу, отсчёт паузы — после прохода. Остановить можно кнопкой «Стоп», общей красной кнопкой внизу или удерживая Esc. При перезапуске программы автоматические клики не возобновляются.
+
+! При смене масштаба, расположения окна, порядка вкладок или содержимого страницы остановите цикл и заново проверьте точки. Никогда не выбирайте кнопки подтверждения операций. Если появилась форма входа, остановитесь и войдите штатным способом."""),
+('Обзор','Диагностика',"""Нажмите F1 или «Диагностика» внизу окна. Вверху указаны версия Python, разрядность, версия Tk, найденные приложения и пути к настройкам.
+
+# Самопроверка
+Нажмите «Самопроверка». Она работает на временных данных, не нажимает кнопки браузера и не требует рабочей сети. Дождитесь итоговой строки. Если есть FAIL, сохраните название неудачного теста. Проверки также запускаются двойным щелчком по Test_Glaz_Boga.cmd.
+
+# Проверка UI Automation
+В Windows откройте Firefox и нажмите «Проверить UI Automation». Проверка покажет, отвечает ли системный интерфейс доступности и сколько окон Firefox видно. Для проверки самой страницы отдельно используйте «ATM Watch» → «Проверить доступ».
+
+# Если приложение не открывается
+Убедитесь, что архив распакован и файлы лежат в одной папке. Проверьте наличие 64-разрядного Python 3.14 с Tcl/Tk. Если Python установлен в нестандартной папке, укажите путь к разрешённому python.exe в переменной GLAZ_PYTHON или обратитесь в ИТ.
+
+# Что передать при ошибке
+Запишите название вкладки, последнюю нажатую кнопку, время и точный текст сообщения. В диагностике можно скопировать результат. Перед передачей проверьте, нет ли в тексте служебных путей или данных. Не передавайте пароли и номера карт.
+
+Флажок «Анимация глаза» включает или выключает движение глаза на обзоре."""),
+('response','Центр реагирования',"""Откройте «Реагирование» слева или нажмите Alt + 9. Рабочие сайты не опрашиваются. События создают только учебные сценарии.
+# Как проверить дома
+1. Нажмите «Проверить звук». Проверьте, что системные звуки Windows включены и слышны.
+2. Откройте «Учебная тревога». Столбики — десять вымышленных непересекающихся интервалов по 30 секунд. По умолчанию они дают 112 ответов. Значения можно заменить вручную.
+3. «Ровно порог» показывает границу. Для тревоги нужна сумма СТРОГО выше порога. «Резкий рост» подставляет другие числа. Нажмите «Запустить 801». Отдельные кнопки запускают примеры сбоя задачи, отсутствия вложения или данных.
+4. Проверьте всплывающее окно. «Принял» прекращает повтор сигнала по выбранной записи. «Скрыть» оставляет повтор включённым. Другие неподтверждённые события продолжают звучать. Когда вы управляете браузером, окно может появиться позже, чтобы не мешать вводу.
+5. У учебного события отметьте, кого условно оповестили. Кнопка копирования готовит текст с пометкой об учении. Программа не звонит и не отправляет сообщения.
+6. Нажмите «Восстановление». Запись появится в «Журнале». Повторять сценарий можно после завершения предыдущего. В журнале показаны 300 последних завершённых записей.
+! Учебные сценарии не проверяют реальные метрики, браузер, вложения и транзакции. Период обновления графика не определяет смысл Last.
+
+"""),
+('response','Админ-панель',"""Кнопка внизу открывает отдельный вход. Для обычной работы пароль не нужен. Панель управляет настройками центра реагирования только в текущем локальном профиле.
+# Первый вход
+Введите логин и пароль владельца. Сменить пароль можно в панели.
+# Управление
+Установите порог учебного примера и период повторения звука в секундах. Отключение звука оставляет визуальные оповещения. Кнопка проверки звука работает всегда. Нажмите «Применить». Изменение порога не меняет уже созданные записи.
+«Создать копию» сохраняет применённые правила в один резервный слот этой же базы. Следующая копия заменит предыдущую. «Восстановить» сразу применяет сохранённые правила. Копия не содержит пароля и не защитит от потери самого файла.
+Журнал входов и изменений показывает до 100 последних действий. После пяти ошибок вход приостанавливается на минуту. Через 3 минуты бездействия панель закроется. Перед передачей места нажмите «Выйти».
+# Границы доступа
+Вход защищает настройки через интерфейс. Это локальный Python-скрипт. Пользователь с правом изменения кода или базы может обойти ограничение. Данные хранятся в response_130.db в папке профиля «Глаза Бога». Изменение пароля не распространяется на другие профили, компьютеры и исходный архив. Не передавайте пароль коллегам."""),
+('Обзор','Лента и диагностика',"""Лента показывает последние 24 часа. Старые события удаляются при запуске и раз в минуту. Архив инцидентов и контакты хранятся отдельно.
+Диагностика показывает результат последней проверки за сутки. Нажмите название раздела и запустите проверку. TCP показывает доступность проверенных адресов. ОК у ATM означает полный отчёт без проблемных банкоматов. Для SVBO учитываются замечания при проверке папок. Без проверки выводится «Нет данных».
+# Настройка
+Админ-панель → Быстрый запуск. Выберите от 1 до 6 разделов и сохраните плитки. «Исходные» возвращает первоначальный набор после сохранения. Скрытие плиток не ограничивает доступ к разделам."""),
+('Обзор','Контакты и импорт',"""Откройте «Контакты» на главной или нажмите Ctrl + K в основном окне. Поиск по имени, номеру, банку, роли или ПТК. Двойной щелчок копирует телефон. «Добавить» создаёт карточку, «Изменить» исправляет выбранную запись.
+# Импорт
+Создайте таблицу с заголовками ФИО, Телефон, Банк, ПТК, Роль, Примечание. Обязательны первые два поля. Укажите одну запись на строку, номер лучше хранить как текст. Поддерживаются XLSX (первые 64 столбца), CSV, TSV и обычные таблицы Markdown из Obsidian. Откройте «Импорт», выберите один файл и внимательно сверьте предпросмотр. Программа может пропустить строки с непонятным заголовком или телефоном. Одинаковые записи не добавляются дважды. Новые номера добавляются отдельной записью. Данные из источников не обновляются автоматически.
+# Копия и восстановление
+Контакты остаются в contacts.db в локальной папке «Глаза Бога». После импорта доступ к Excel и Obsidian не требуется. Для переноса или восстановления сохраните «Копия JSON» в разрешённую защищённую папку и выберите её через «Импорт». Это добавление к имеющимся данным. Резервное копирование ручное.
+! Справочник доступен пользователям данного профиля. Телефоны в базе и копии не зашифрованы. Не пересылайте рабочие записи, базы и резервные копии в чат."""),
+('Обзор','Настройки и перенос',"""При обновлении распакуйте программу в отдельную папку. Для обычного запуска не нужны PowerShell, pip или права администратора.
+
+# Где сохраняются данные
+Ссылки хранятся в %APPDATA%\\MonitoringLauncher\\links.json. Этот же файл использует предыдущий лаунчер. После сохранения изменения будут видны в обеих версиях.
+
+Точки AntiLogout, интервал, выбранные пути к файлам и настройка анимации хранятся в %LOCALAPPDATA%\\GlazBoga\\settings.json. Фактические пути доступны через F1. Чтобы открыть папку, вставьте путь без имени файла в адресную строку Проводника и нажмите Enter.
+
+# Переход с отдельных программ
+При первом запуске без settings.json программа ищет настройки в %LOCALAPPDATA%\\AntiLogout\\antilogout-config.json. Для переноса путей к справочникам можно заранее положить last_domestic_file.txt и last_token_file.txt рядом с программой. Можно также заново выбрать базы во вкладке «Определить карту».
+
+# Если настройки не читаются
+При ошибке файла настроек программа ограничит запись. Сохраните резервную копию повреждённого файла и обратитесь к ответственному специалисту. Если ссылки изменены другим экземпляром, закройте его и перезапустите программу после сохранения нужных правок.
+
+! Перед выходом сохраните нужный CSV, скопируйте письмо и журнал. Внутренние контакты и сетевые пути входят в программу. Храните её и выгрузки в разрешённом месте."""),
+)
+
+
+def guide_hits(query):
+    words=set(query.casefold().split())
+    return [i for i,(_,title,body) in enumerate(CHAPTERS)
+            if all(word in (title+' '+body).casefold() for word in words)]
+
+
+class Guide:
+    def __init__(self,app,p):
+        self.app=app
+        self.index=0
+        self.matches=[]
+        self.query=StringVar()
+        bar=titles(p,'Инструкция по Глазу Бога')
+        act(bar,'Сбросить',self.reset,side=RIGHT)
+        self.find=entry(bar,self.query,21)
+        self.find.pack(side=RIGHT,padx=3)
+        txt(bar,'Найти   ',13,MUTED).pack(side=RIGHT)
+        side=box(p,width=255)
+        side.pack(side=LEFT,fill=Y,padx=(0,12))
+        side.pack_propagate(False)
+        self.count=txt(side,'',12,SIGNAL,True)
+        self.count.pack(fill=X,padx=14,pady=14)
+        sy=ttk.Scrollbar(side)
+        sy.pack(side=RIGHT,fill=Y)
+        ttk.Style(app).configure('Topics.Treeview',font=mono(13),rowheight=32)
+        self.topics=ttk.Treeview(side,columns=('title',),show='',selectmode='browse',
+                  style='Topics.Treeview',yscrollcommand=sy.set,cursor='hand2')
+        self.topics.column('title',width=210,minwidth=150,stretch=True)
+        sy.configure(command=self.topics.yview)
+        self.topics.pack(fill=BOTH,expand=True,padx=(4,0))
+        self.topics.bind('<<TreeviewSelect>>',self.pick)
+        main=pane(p)
+        main.pack(fill=BOTH,expand=True)
+        actions=row(main,(10,0),'bottom')
+        self.back=act(actions,'Назад',lambda:self.step(-1))
+        self.next=act(actions,'Далее',lambda:self.step(1))
+        self.open=act(actions,'Открыть раздел',self.go,True,RIGHT)
+        self.copy=act(actions,'Копировать',self.copy_text,side=RIGHT)
+        self.text=edit(main,size=14)
+        w=self.text
+        family='Segoe UI' if os.name=='nt' else 'DejaVu Sans'
+        w.configure(padx=18,pady=12,font=(family,-15),spacing2=3,spacing3=6,background=CARD)
+        w.tag_configure('chapter',font=mono(20,True),foreground=INK,spacing3=10)
+        w.tag_configure('subtitle',font=(family,-16,'bold'),foreground=INK,spacing1=11,spacing3=6)
+        w.tag_configure('step',foreground=SIGNAL,font=mono(14,True))
+        w.tag_configure('paragraph',foreground='#dedede')
+        w.tag_configure('item',lmargin2=28)
+        w.tag_configure('warning',foreground='#ff9ba3',spacing1=8)
+        w.tag_configure('found',background='#77313b',foreground='#ffffff')
+        self.query.trace_add('write',lambda *_:self.filter())
+        self.find.bind('<Return>',lambda e:self.step(1,True))
+        self.find.bind('<Down>',lambda e:self.step(1))
+        self.find.bind('<Up>',lambda e:self.step(-1))
+        self.filter()
+
+    def jump(self,key):
+        self.app._show_page('guide')
+        self.query.set('')
+        self.select(next((i for i,c in enumerate(CHAPTERS) if c[0]==key),0))
+
+    def reset(self):
+        self.query.set('')
+        self.find.focus_set()
+
+    def filter(self):
+        self.matches=guide_hits(self.query.get())
+        self.count.configure(text=f'ТЕМЫ    /    {len(self.matches):02} ИЗ {len(CHAPTERS):02}')
+        self.topics.delete(*self.topics.get_children())
+        for i in self.matches:
+            self.topics.insert('',END,iid=f't{i}',values=(f' {i+1:02}  {CHAPTERS[i][1]}',))
+        if self.matches:
+            self.select(self.index if self.index in self.matches else self.matches[0])
+        else:
+            replace_text(self.text,'Ничего не найдено. Попробуйте одно слово, например «календарь», или нажмите «Сбросить».')
+            for btn in (self.next,self.back,self.open,self.copy):
+                btn.configure(state='disabled')
+
+    def step(self,delta,wrap=False):
+        if self.index in self.matches:
+            j=self.matches.index(self.index)+delta
+            if wrap:
+                j%=len(self.matches)
+            if 0<=j<len(self.matches):
+                self.select(self.matches[j])
+        return 'break'
+
+    def pick(self,e=None):
+        sel=self.topics.selection()
+        if sel:
+            index=int(sel[0][1:])
+            if self.index!=index and index in self.matches:
+                self.select(index)
+
+    def select(self,i):
+        j=self.matches.index(i)
+        self.index=i
+        item=f't{i}'
+        self.topics.selection_set(item)
+        self.topics.focus(item)
+        self.topics.see(item)
+        self.next.configure(state='normal' if j+1<len(self.matches) else 'disabled')
+        self.back.configure(state='normal' if j else 'disabled')
+        self.open.configure(state='normal')
+        self.copy.configure(state='normal')
+        key,title,body=CHAPTERS[i]
+        w=self.text
+        w.configure(state='normal')
+        w.delete('1.0',END)
+        w.insert(END,f'{i+1:02}   /   {title}\n','chapter')
+        for s in body.splitlines():
+            if not s:
+                continue
+            if s.startswith('# '):
+                w.insert(END,s[2:]+'\n','subtitle')
+            elif s.startswith('! '):
+                w.insert(END,'Важно. '+s[2:]+'\n','warning')
+            elif re.match(r'^\d+\. ',s):
+                prefix,rest=s.split(' ',1)
+                w.insert(END,prefix+'  ','step')
+                w.insert(END,rest+'\n',('paragraph','item'))
+            else:
+                w.insert(END,s+'\n','paragraph')
+        content=w.get('1.0','end-1c')
+        first=None
+        for word in set(self.query.get().casefold().split()):
+            for match in re.finditer(re.escape(word),content,re.I):
+                start,finish=match.span()
+                first=start if first is None else min(start,first)
+                w.tag_add('found',f'1.0+{start}c',f'1.0+{finish}c')
+        w.edit_reset()
+        w.configure(state='disabled')
+        w.yview_moveto(0)
+        if first is not None:
+            w.see(f'1.0+{first}c')
+
+    def go(self):
+        self.app._show_page(CHAPTERS[self.index][0])
+
+    def copy_text(self):
+        self.app.copy(self.text.get('1.0','end-1c').strip())
+
+
+# RED EYE / локальные данные. Нет сетевого входа и прав ОС.
+import hashlib
+import hmac
+import secrets
+import sqlite3
+
+INITIAL_OWNER=bytes.fromhex('3d3401ff6027498b42ce292cd0dfae16c6f9f96bd4f25064dceb069e80a009fed0a693456b38ecef33796e2cf9ebb9a2dc45fedd8b0ca612')
+DEFAULT_RULES=(100,30,True,False)
+HOT='#ff6570'
+GOLD='#ecb569'
+
+def owner_proof(login,password,salt):
+    if not login or not password or len(login)>128 or len(password)>512 or '\0' in login+password:
+        return b''
+    return salt+hashlib.pbkdf2_hmac('sha256',(login+'\0'+password).encode('utf-8'),salt,600000)
+
+def rule_values(values):
+    if not isinstance(values,(list,tuple)) or len(values)!=4:
+        raise ValueError('Неверная структура правил')
+    limit,repeat,sound,enabled=values
+    if type(limit)!=int or not 1<=limit<=999999 or type(repeat)!=int or not 10<=repeat<=600:
+        raise ValueError('Порог от 1 до 999999. Повтор от 10 до 600 секунд.')
+    if type(sound)!=bool or type(enabled)!=bool:
+        raise ValueError('Некорректные переключатели')
+    return tuple(values)
+
+def demo_801(numbers,threshold):
+    if len(numbers)!=10 or any(type(x)!=int or not 0<=x<=9999999 for x in numbers):
+        raise ValueError('Нужно десять целых значений по 30 секунд.')
+    return sum(numbers)>threshold
+
+def stamp():
+    return datetime.now().isoformat(' ',timespec='seconds')
+
+class ResponseStore:
+    def __init__(self,folder):
+        folder.mkdir(parents=True,exist_ok=True)
+        self.db=db=sqlite3.connect(folder/'response_130.db',timeout=1)
+        db.row_factory=sqlite3.Row
+        self.logout()
+        try:
+            db.executescript("""
+            CREATE TABLE IF NOT EXISTS owner(id INTEGER PRIMARY KEY CHECK(id=1),proof BLOB NOT NULL,
+                changed INTEGER NOT NULL,fails INTEGER NOT NULL,until_ts REAL NOT NULL,
+                rules TEXT NOT NULL,saved TEXT);
+            CREATE TABLE IF NOT EXISTS accesslog(id INTEGER PRIMARY KEY,ts TEXT,action TEXT);
+            CREATE TABLE IF NOT EXISTS cases(id INTEGER PRIMARY KEY,code TEXT,ts TEXT,title TEXT,
+                detail TEXT,demo INTEGER,ack TEXT,done TEXT,flags INTEGER DEFAULT 0,slot TEXT UNIQUE);
+            CREATE UNIQUE INDEX IF NOT EXISTS active_case ON cases(code) WHERE done IS NULL AND demo=1;
+            """)
+            with db:
+                db.execute('INSERT OR IGNORE INTO owner VALUES(1,?,0,0,0,?,NULL)',(INITIAL_OWNER,json.dumps(DEFAULT_RULES)))
+                db.execute('UPDATE owner SET proof=?,changed=1 WHERE changed=0',(INITIAL_OWNER,))
+            self.rules()
+            init_board(db)
+            feed(db)
+        except Exception:
+            db.close()
+            raise
+
+    def logout(self):
+        self.valid_to=0
+        self.login=''
         self.signature=None
 
     def close(self):
@@ -2816,6 +3201,160 @@ def self_test():
         except (ValueError,RuntimeError):
             return True
         return False
+
+    def check_partial_work():
+        history=[(g,{},[],'') for g in GROUPS]
+        history[0]=(GROUPS[0],{'ATM00001':'','ATM00002':'0.00','ATM00003':'0.00','ATM00004':'неясно'},['ATM00004'],'')
+        history[1]=(GROUPS[1],{'ATM00003':'0,00','ATM00005':'5,12'},['ATM00005'],'')
+        clear,held,details,options=worklist(history)
+        assert complete_pass(history,'done',False) and not complete_pass(history[:-1],'done',False)
+        assert not complete_pass(history,'cancel',False) and not complete_pass(history,'done',True)
+        assert set(clear)=={'ATM00002','ATM00004','ATM00005'} and set(held)=={'ATM00001','ATM00003'}
+        assert len(details)==4 and clear['ATM00004'][2]=='Dispenser Down'
+        assert len(options['ATM00003'])==2
+        choice=options['ATM00003'][1][:3]
+        resolved,waiting,*_=worklist(history,{'ATM00003':choice})
+        return resolved['ATM00003']==choice and len(resolved)==4 and len(waiting)==1
+    case('23 группы · одна неясная сумма и повтор не блокируют остальные',check_partial_work)
+    def check_nsd_claim():
+        rows=[('BR100 NCR','ATM00003','Dispenser Down'),('BR795 GRG','ATM00005','BYN 0.00 (нет денег)')]
+        with tempfile.TemporaryDirectory() as folder,closing(IncidentBook(Path(folder))) as book:
+            assert book.stage(rows[0],'single')
+            assert not book.items()
+            ids=claim_nsd(book,rows)
+            assert len(ids)==2 and not book.staged()
+            assert claim_nsd(book,rows)==ids
+            book.reserve(ids[1],rows[1][1],nsd_job(book.pending(ids[1])))
+            assert rejects(lambda:claim_nsd(book,[('BR100 NCR','ATM98765','Dispenser Down'),rows[1]]))
+            assert len(book.items())==2
+            return rejects(lambda:claim_nsd(book,rows+rows))
+    case('NSD · прямая отправка из отчёта, защита от повтора, откат',check_nsd_claim)
+    def test_nsd_home_tab():
+        events=[]
+        class Control:
+            def __init__(self,k,label,func):
+                self.k=k;self.label=label;self.func=func
+            def num(self,k):return {'CurrentIsOffscreen':0,'CurrentIsEnabled':1,'CurrentControlType':self.k}[k]
+            def text(self):return self.label
+            def pattern(self,name):return self
+            def get(self,method,typ=None):self.func()
+        class Screen(NSDPage):
+            def __init__(self):self.reset()
+            def document(self):return self
+            def text(self):return 'Личный кабинет'
+            def find(self,k):return [self.node] if k==self.node.k else []
+            def reset(self):self.node=Control(50019,'Действия с АТМ',self.open_tab)
+            def open_tab(self):events.append('tab');self.node=Control(50005,'Добавить запрос',lambda:events.append('add'))
+            def form(self):return self
+        screen=Screen()
+        screen.inspect()
+        assert not events
+        for _ in range(2):
+            screen.home()
+            screen.open_form()
+            screen.reset()
+        return events==['tab','add','tab','add']
+    case('NSD · с главной страницы раздел ATM и «Добавить запрос» для каждой формы',test_nsd_home_tab)
+
+    def receipt_checks():
+        assert receipt_id('Команда отправлена на АТМ')==''
+        assert receipt_id('Команда отправлена на ATM ATM00023.')=='ATM00023'
+        assert receipt_id('Команда «Закрыть» успешно отправлена на АТМ: 00023!')=='ATM00023'
+        assert all(receipt_id(x) is None for x in ('Команда не отправлена на ATM123','Ошибка. Команда отправлена на АТМ',
+              'Команда отправлена на ATM123 и ATM234','Команда «Открыть» отправлена на ATM123'))
+        return True
+    case('Сообщение SmartVista · варианты и отказы',receipt_checks)
+    def stale_receipt():
+        evt=ReceiptTracker()
+        m=['Команда отправлена на ATM00023']
+        return (evt.feed(m,[]) is None and evt.feed(m,[]) is None and evt.feed([],[]) is None and
+                evt.feed(m,[])==('explicit','ATM00023') and evt.feed(m,[]) is None)
+    case('Уже показанное сообщение не учитывается',stale_receipt)
+    def unknown_receipt():
+        m=['Команда отправлена на ATM']
+        tid=['ATM00123 (900)']
+        one=['ВЫБРАНО 1 ATM']
+        for first,second,links,expected in [
+            (tid,tid,one,('single','ATM00123')),([],tid,one,('unclear','')),
+            (tid,['ATM123'],one,('unclear','')),(tid,tid+['ATM123'],one,('unclear','')),
+            (tid,tid,[],('unclear','')),(tid,tid,['выбрано 2 ATM'],('unclear',''))]:
+            evt=ReceiptTracker()
+            evt.feed(links,first)
+            assert evt.feed(links+m,second)==expected
+        return True
+    case('Сообщение без номера · сверка таблицы до и после',unknown_receipt)
+    def other_tid():
+        evt=ReceiptTracker()
+        evt.feed([],[])
+        return evt.feed(['Выбрано 1 ATM','Команда отправлена на ATM00001'],['ATM00002'])==('mismatch','ATM00001')
+    case('Несовпадение TID уведомления и выдачи',other_tid)
+    def receipt_book():
+        rows=[('BR100 NCR','ATM00001','Dispenser Down'),('BR795 WIN RCY','ATM00002','BYN 0.00 (нет денег)')]
+        with tempfile.TemporaryDirectory() as directory:
+            folder=Path(directory)
+            with closing(IncidentBook(folder)) as b:
+                assert b.stage(rows[0],'explicit') and not b.stage(rows[0],'manual')
+                assert pending_receipt(rows,{},b.staged(),set())=='ATM00002'
+                assert not b.items() and b.stage(rows[1],'single')
+            with closing(IncidentBook(folder)) as b:
+                stored=b.staged()
+                assert len(stored)==2 and not b.items()
+                b.settle([stored['ATM00002']],True)
+                assert rejects(lambda:b.settle(list(stored.values()))) and not b.items()
+                b.settle([stored['ATM00001']])
+                assert not b.staged() and len(b.items())==1
+                assert not b.stage(rows[0],'manual') and b.stage(rows[1],'manual')
+                return len(b.staged())==1 and b.items()[0]['tid']=='ATM00001'
+    case('Учёт отправки · повтор, перезапуск, откат и сверка перед NSD',receipt_book)
+    case('Пропущенные не возвращаются сами',lambda:pending_receipt([('G','ATM01','x'),('G','ATM02','x')],{},{},{'ATM01'})=='ATM02')
+
+    def test_nsd_run(break_at=''):
+        events=[]
+        class FakePage:
+            def home(self):events.append('home')
+            def open_form(self):events.append('open')
+            def fill(self,*args):events.append(('fill',*args))
+            def verify(self,*args):
+                if break_at=='fields':raise RuntimeError('Неверное поле')
+                events.append('verified')
+            def save(self,*args):
+                if not book.attempts():raise AssertionError('Нет защиты от повтора')
+                events.append('save')
+                if break_at=='save':raise RuntimeError('Отказ NSD')
+            def wait_return(self):
+                if break_at=='return':raise RuntimeError('Не вернулась форма')
+                events.append('home again')
+        noop=lambda *args:None
+        page=FakePage()
+        with tempfile.TemporaryDirectory() as name:
+            with closing(IncidentBook(Path(name))) as book:
+                book.add([('BR795 WIN RCY','ATM00123','Dispenser Down + BYN 0.00 (нет денег)'),
+                          ('BR100 GRG','ATM00999','BYN 0.00 (нет денег)')])
+                if break_at:
+                    assert rejects(lambda:nsd_batch(book,[1,2],page,noop))
+                else:
+                    nsd_batch(book,[1,2],page,noop)
+                    assert events==['home','open',('fill','00123','795',NSD_ACTIONS['Dispenser Down']),'verified','save','home again',
+                                    'home','open',('fill','00999','100',NSD_ACTIONS['BYN 0.00 (нет денег)']),'verified','save','home again']
+            with closing(IncidentBook(Path(name))) as book:
+                if break_at=='fields':
+                    return not book.attempts() and 'save' not in events
+                assert rejects(lambda:nsd_batch(book,[1],page,noop))
+                if break_at:
+                    assert book.attempts()=={1:'sending'} and events.count('save')==1
+                    book.reset_attempt(1)
+                    return bool(book.pending(1)) and bool(book.pending(2))
+                book.register(1,'NSD-1')
+                book.archive(1)
+                return rejects(lambda:book.pending(1)) and book.attempts()[2]=='returned'
+    case('NSD · две формы, приоритет и возврат после каждой',test_nsd_run)
+    case('NSD · несовпадение полей до отправки',lambda:test_nsd_run('fields'))
+    case('NSD · потеря связи при сохранении',lambda:test_nsd_run('save'))
+    case('NSD · нет возврата, защита после перезапуска',lambda:test_nsd_run('return'))
+    case('NSD · учебный журнал изолирован',lambda:rejects(lambda:nsd_batch(IncidentBook(),[1],None,None)))
+    case('NSD · точный адрес оператора',lambda:nsd_url('https://'+NSD_HOST+'/sd/operator/#add') and
+         not any(map(nsd_url,['http://'+NSD_HOST+'/sd/operator/','https://'+NSD_HOST+'.invalid/sd/operator/','https://'+NSD_HOST+'/sd/other'])))
+    case('NSD · типографика формы',lambda:nsd_norm('№ АТМ *')==nsd_norm('№ ATM') and nsd_norm('№ филиала')!=nsd_norm('№ ATM'))
 
     def fake_desktop():
         desk=Desktop.__new__(Desktop)
