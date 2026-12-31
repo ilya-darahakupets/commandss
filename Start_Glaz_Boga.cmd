@@ -1,13 +1,13 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-set "APP=%~dp0Glaz_Boga_1_3_4.py"
+set "APP=%~dp0Glaz_Boga_1_3_7.py"
 set "PY_EXE="
 set "PY_ARGS="
 set "MODE="
 if /i "%~1"=="--self-test" set "MODE=--self-test"
 if /i "%~1"=="--create-shortcut" set "MODE=--create-shortcut"
 if not exist "%APP%" (
-    echo ERROR: Extract the archive first. Cannot find Glaz_Boga_1_3_4.py.
+    echo ERROR: Extract the archive first. Cannot find Glaz_Boga_1_3_7.py.
     pause
     exit /b 1
 )
